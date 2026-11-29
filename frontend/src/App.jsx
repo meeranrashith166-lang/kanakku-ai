@@ -14,6 +14,7 @@ import {
   HiArrowDownTray,
   HiLockClosed,
   HiShieldCheck,
+  HiDocumentArrowDown,
 } from 'react-icons/hi2';
 
 import ChatWindow from './components/ChatWindow';
@@ -24,6 +25,7 @@ import DealerTracker from './components/DealerTracker';
 import ExpenseTracker from './components/ExpenseTracker';
 import SimpleAuthLock from './components/SimpleAuthLock';
 import VaultSettingsModal from './components/VaultSettingsModal';
+import ReportExportModal from './components/ReportExportModal';
 import {
   getProfile,
   updateProfile,
@@ -67,6 +69,7 @@ export default function App() {
   });
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showVaultModal, setShowVaultModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [forceRegisterMode, setForceRegisterMode] = useState(false);
   const [authState, setAuthState] = useState({
     checked: false,
@@ -271,6 +274,19 @@ export default function App() {
         />
       )}
 
+      {/* Multi-Format Report Export Modal (accessible anytime) */}
+      {showReportModal && (
+        <ReportExportModal
+          language={language}
+          defaultScope={
+            activePage === 'sales' || activePage === 'expenses' || activePage === 'dealers' || activePage === 'tailor'
+              ? activePage
+              : 'all'
+          }
+          onClose={() => setShowReportModal(false)}
+        />
+      )}
+
       {/* Vault, Portable Backup/Restore, PIN & Cloud URL Settings Modal */}
       {showVaultModal && (
         <VaultSettingsModal
@@ -335,6 +351,15 @@ export default function App() {
                 <span className="hidden xs:inline">App</span>
               </button>
             )}
+
+            {/* Multi-Format Report Download (PDF, Excel, CSV, HTML, Text, JSON) */}
+            <button
+              onClick={() => setShowReportModal(true)}
+              title="Download Report (PDF, Excel, CSV, JSON, HTML, Text)"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-primary-600 dark:text-primary-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+            >
+              <HiDocumentArrowDown className="w-4 h-4" />
+            </button>
 
             {/* Vault, Backup & Cloud Sync Settings */}
             <button

@@ -3,12 +3,13 @@ Analytics Router — Dashboard, summaries, trend data, and AI Business Advisor.
 """
 
 from datetime import date, timedelta
-from typing import Optional
-from fastapi import APIRouter, Depends, Query
+from typing import Literal, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from backend import database as db
 from backend.services.ai_engine import get_business_advice
-from backend.services.security import require_auth
+from backend.services.report_exporter import generate_report_file
+from backend.services.security import get_current_shop_id, require_auth
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"], dependencies=[Depends(require_auth)])
 
@@ -200,3 +201,37 @@ def revenue_trends(days: int = Query(30, description="Number of days to look bac
         "total_revenue": total,
         "average_daily": round(total / days, 2) if days > 0 else 0,
     }
+
+
+@router.get("/export")
+def export_report(
+    format: Literal["pdf", "xlsx", "excel", "csv", "json", "html", "txt"] = Query(
+        "pdf", description="Export file format: pdf, xlsx, csv, json, html, txt"
+    ),
+    period: Literal["daily", "weekly", "monthly", "all"] = Query(
+        "all", description="Time period filter"
+    ),
+    scope: Literal["all", "sales", "expenses", "dealers", "tailor"] = Query(
+        "all", description="Ledger scope to export"
+    ),
+    start_date: Optional[str] = Query(None, description="Optional start date YYYY-MM-DD"),
+    end_date: Optional[str] = Query(None, description="Optional end date YYYY-MM-DD"),
+):
+    """Download the active shop's financial & trade data anytime in any requested format."""
+    try:
+        content, media_type, filename = generate_report_file(
+            shop_id=get_current_shop_id(),
+            fmt=format,
+            period=period,
+            scope=scope,
+            start_date=start_date,
+            end_date=end_date,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

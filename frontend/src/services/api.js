@@ -299,6 +299,24 @@ export const getAdvisor = (language = 'ta') =>
 export const getTrends = () =>
   API.get('/analytics/trends').then((r) => r.data);
 
+export const exportReport = ({
+  format = 'pdf',
+  period = 'all',
+  scope = 'all',
+  startDate = '',
+  endDate = '',
+} = {}) =>
+  API.get('/analytics/export', {
+    params: {
+      format,
+      period,
+      scope,
+      ...(startDate ? { start_date: startDate } : {}),
+      ...(endDate ? { end_date: endDate } : {}),
+    },
+    responseType: 'blob',
+  });
+
 export const getChatHistory = () =>
   API.get('/chat/history').then((r) => r.data);
 

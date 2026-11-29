@@ -7,6 +7,7 @@ import {
   HiSparkles,
   HiSpeakerWave,
   HiScissors,
+  HiDocumentArrowDown,
 } from 'react-icons/hi2';
 import {
   AreaChart,
@@ -19,6 +20,7 @@ import {
 } from 'recharts';
 import { getDashboard, getAdvisor } from '../services/api';
 import useTextToSpeech from '../hooks/useTextToSpeech';
+import ReportExportModal from './ReportExportModal';
 
 function StatCard({ title, value, icon: Icon, color = 'primary' }) {
   const colorMap = {
@@ -65,6 +67,7 @@ export default function Dashboard({ language = 'ta', theme = 'dark' }) {
   const [loading, setLoading] = useState(true);
   const [advice, setAdvice] = useState('');
   const [loadingAdvice, setLoadingAdvice] = useState(false);
+  const [showExport, setShowExport] = useState(false);
   const { speak, stop, isSpeaking } = useTextToSpeech();
 
   const fetchDashboard = useCallback(() => {
@@ -105,13 +108,26 @@ export default function Dashboard({ language = 'ta', theme = 'dark' }) {
 
   return (
     <div className="h-full overflow-y-auto px-4 py-4 space-y-4">
-      <div className="flex items-center justify-between">
+      {showExport && (
+        <ReportExportModal language={language} onClose={() => setShowExport(false)} />
+      )}
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
           {language === 'ta' ? 'கணக்கு & ஆலோசகர்' : 'Dashboard & Advisor'}
         </h2>
-        <button onClick={fetchDashboard} className="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-white/5 transition-colors">
-          <HiArrowPath className={`w-5 h-5 text-slate-500 dark:text-white/40 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowExport(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold shadow-sm transition-all"
+          >
+            <HiDocumentArrowDown className="w-4 h-4" />
+            <span>{language === 'ta' ? 'அறிக்கை' : 'Export'}</span>
+          </button>
+          <button onClick={fetchDashboard} className="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-white/5 transition-colors">
+            <HiArrowPath className={`w-5 h-5 text-slate-500 dark:text-white/40 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* AI Business Companion Card */}
