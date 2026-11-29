@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   android-apk:
     runs-on: ubuntu-latest
@@ -38,6 +41,8 @@ jobs:
 
       - name: Build frontend & sync Capacitor
         working-directory: frontend
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://kanakku-ai.onrender.com' }}
         run: |
           npm ci
           npm run build
@@ -49,10 +54,22 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/KanakkuAI.apk
 
       - name: Upload Kanakku AI APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: kanakku-ai-android-apk
-          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          path: frontend/android/app/build/outputs/apk/debug/KanakkuAI.apk
           retention-days: 30
+
+      - name: Publish Public GitHub APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Kanakku AI Android APK (Latest)
+          body: |
+            Automated Android APK build for **Kanakku AI (கணக்கு AI)** connected to `https://kanakku-ai.onrender.com` by default (configurable in-app under **Shield 🛡️ → Cloud Backend URL**).
+          files: frontend/android/app/build/outputs/apk/debug/KanakkuAI.apk
+          overwrite_files: true
+          make_latest: true
