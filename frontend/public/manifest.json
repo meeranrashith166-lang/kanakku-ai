@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Kanakku AI — கணக்கு AI",
+  "short_name": "Kanakku AI",
+  "description": "Voice-first AI financial companion & trade assistant for small Indian businesses",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a14",
+  "theme_color": "#059669",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/kanakku-icon.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
