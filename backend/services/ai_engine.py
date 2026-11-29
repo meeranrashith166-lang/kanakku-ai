@@ -11,9 +11,9 @@ from typing import Optional
 
 import google.generativeai as genai
 
-from backend.config import GEMINI_API_KEY, GEMINI_MODELS, SUPPORTED_LANGUAGES
+from backend.config import GEMINI_API_KEY, GEMINI_MODELS, SUPPORTED_LANGUAGES, is_key_configured
 
-if GEMINI_API_KEY:
+if is_key_configured(GEMINI_API_KEY):
     genai.configure(api_key=GEMINI_API_KEY)
 
 # Track models temporarily on cooldown (model_name -> resume_timestamp)
@@ -90,10 +90,13 @@ A single spoken sentence MAY contain 1 or more actions! Return them in an `actio
 def get_ai_status() -> dict:
     """Return current active Gemini model and cooldown status."""
     now = time.time()
-    available = [m for m in GEMINI_MODELS if _MODEL_COOLDOWN.get(m, 0) <= now]
-    cooling = [m for m in GEMINI_MODELS if _MODEL_COOLDOWN.get(m, 0) > now]
+    configured = is_key_configured(GEMINI_API_KEY)
+    available = [m for m in GEMINI_MODELS if _MODEL_COOLDOWN.get(m, 0) <= now] if configured else []
+    cooling = [m for m in GEMINI_MODELS if _MODEL_COOLDOWN.get(m, 0) > now] if configured else []
     return {
-        "active_model": _LAST_ACTIVE_MODEL,
+        "configured": configured,
+        "status": "ready" if configured else "key not set",
+        "active_model": _LAST_ACTIVE_MODEL if configured else "key not set",
         "available_models": available,
         "cooldown_models": cooling,
         "total_configured_models": len(GEMINI_MODELS),
@@ -111,8 +114,8 @@ def _generate_with_failover(
     """
     global _LAST_ACTIVE_MODEL
 
-    if not GEMINI_API_KEY or GEMINI_API_KEY == "your_gemini_api_key_here":
-        return None, "rule_fallback"
+    if not is_key_configured(GEMINI_API_KEY):
+        return None, "key_not_set"
 
     now = time.time()
     candidates = [m for m in GEMINI_MODELS if _MODEL_COOLDOWN.get(m, 0) <= now]
@@ -334,6 +337,8 @@ async def get_business_advice(financial_data: dict, language: str, business_type
 
 async def translate_text(text: str, source_lang: str, target_lang: str) -> str:
     """Translate text cleanly between any two supported languages using model failover."""
+    if not is_key_configured(GEMINI_API_KEY):
+        return f"[GEMINI_API_KEY key not set] {text}"
     source_name = "auto-detected language" if source_lang == "auto" else SUPPORTED_LANGUAGES.get(source_lang, source_lang)
     target_name = SUPPORTED_LANGUAGES.get(target_lang, target_lang)
 
@@ -361,6 +366,18 @@ async def auto_detect_and_translate(
     Automatically detect the speaker's language (from text or raw audio) and
     translate it cleanly into the target language for spoken & text display.
     """
+    if not is_key_configured(GEMINI_API_KEY):
+        fallback_orig = (text or "").strip()
+        return {
+            "original_text": fallback_orig,
+            "translated_text": fallback_orig,
+            "detected_language": "en" if source_lang == "auto" else source_lang,
+            "detected_language_name": "English" if source_lang == "auto" else SUPPORTED_LANGUAGES.get(source_lang, source_lang),
+            "target_language": target_lang,
+            "key_not_set": True,
+            "notice": "GEMINI_API_KEY key not set — showing original text.",
+            "model_used": "key_not_set",
+        }
     target_name = SUPPORTED_LANGUAGES.get(target_lang, target_lang)
     source_hint = "automatically detect the spoken language" if source_lang == "auto" else f"source language is {SUPPORTED_LANGUAGES.get(source_lang, source_lang)}"
 
@@ -418,6 +435,21 @@ async def scan_dealer_bill(image_bytes: bytes, mime_type: str, language: str = "
     Extract supplier name, total bill amount, paid amount, and items summary
     from a wholesale dealer bill image using Gemini multimodal failover.
     """
+    if not is_key_configured(GEMINI_API_KEY):
+        return {
+            "dealer_name": "Wholesale Supplier",
+            "total_amount": 0,
+            "paid_amount": 0,
+            "items_summary": "Bill image skipped (GEMINI_API_KEY key not set)",
+            "category": "stock",
+            "key_not_set": True,
+            "response_text": (
+                "GEMINI_API_KEY அமைக்கப்படவில்லை (key not set). பில் படம் படிக்க .env-ல் GEMINI_API_KEY சேர்க்கவும்."
+                if language == "ta"
+                else "GEMINI_API_KEY key not set. Add GEMINI_API_KEY to scan bill images."
+            ),
+            "model_used": "key_not_set",
+        }
     language_name = SUPPORTED_LANGUAGES.get(language, "Tamil")
     prompt = (
         f"You are Kanakku AI scanning a small Indian shop's wholesale/supplier paper bill or receipt.\n"

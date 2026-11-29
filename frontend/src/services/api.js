@@ -114,6 +114,8 @@ API.interceptors.response.use(
   }
 );
 
+export const getAppInfo = () => API.get('/info').then((r) => r.data);
+
 export const getAuthStatus = (shopId = null) =>
   API.get('/auth/status', { params: shopId ? { shop_id: shopId } : {} }).then((r) => r.data);
 

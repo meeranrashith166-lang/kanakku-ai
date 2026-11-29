@@ -9,8 +9,23 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 # API Keys
-GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-WISPR_FLOW_API_KEY: str = os.getenv("WISPR_FLOW_API_KEY", "")
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+WISPR_FLOW_API_KEY: str = os.getenv("WISPR_FLOW_API_KEY", "").strip()
+
+
+def is_key_configured(value: str | None) -> bool:
+    """Return True only when an API key env var is non-empty and not a placeholder."""
+    if not value:
+        return False
+    v = value.strip()
+    if not v:
+        return False
+    lower = v.lower()
+    return not (
+        lower.startswith("your_")
+        or lower.startswith("replace_")
+        or lower in ("placeholder", "changeme", "none", "null")
+    )
 
 # Ordered Gemini model cascade
 DEFAULT_GEMINI_MODELS: list[str] = [

@@ -20,6 +20,7 @@ from backend.config import (
     GEMINI_MODELS,
     SUPPORTED_LANGUAGES,
     WISPR_FLOW_API_KEY,
+    is_key_configured,
 )
 from backend.database import IS_POSTGRES, init_db
 from backend.routers import analytics, auth, chat, dealers, expenses, profile, sales, tailor, voice
@@ -104,16 +105,23 @@ _frontend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__f
 @app.get("/api/info", tags=["root"])
 def app_info():
     """Application metadata endpoint."""
+    gemini_ok = is_key_configured(GEMINI_API_KEY)
+    wispr_ok = is_key_configured(WISPR_FLOW_API_KEY)
     return {
         "app": "Kanakku AI (கணக்கு AI)",
         "version": "2.0.0",
         "description": "Voice-first AI financial companion & trade assistant for small businesses",
         "supported_languages": SUPPORTED_LANGUAGES,
         "default_language": DEFAULT_LANGUAGE,
-        "gemini_configured": bool(GEMINI_API_KEY),
+        "gemini_configured": gemini_ok,
         "gemini_models": GEMINI_MODELS,
         "ai_status": get_ai_status(),
-        "wispr_flow_configured": bool(WISPR_FLOW_API_KEY),
+        "wispr_flow_configured": wispr_ok,
+        "key_status": {
+            "gemini": "configured" if gemini_ok else "key not set",
+            "wispr_flow": "configured" if wispr_ok else "key not set",
+        },
+        "storage_engine": "postgresql" if IS_POSTGRES else "sqlite",
         "docs": "/docs",
     }
 

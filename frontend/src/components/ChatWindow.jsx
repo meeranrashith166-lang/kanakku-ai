@@ -15,7 +15,7 @@ import {
 } from 'react-icons/hi2';
 import useVoiceRecognition from '../hooks/useVoiceRecognition';
 import useTextToSpeech from '../hooks/useTextToSpeech';
-import { processVoice, processAudio, getChatHistory, scanBill, getDailyBriefing } from '../services/api';
+import { processVoice, processAudio, getChatHistory, scanBill, getDailyBriefing, getAppInfo } from '../services/api';
 import { encryptLocalJson, decryptLocalJson } from '../utils/deviceVault';
 import TranslationMode from './TranslationMode';
 
@@ -305,11 +305,20 @@ export default function ChatWindow({ language, businessType, shopName, upiId, on
   const [pendingSlotContext, setPendingSlotContext] = useState(null);
   const [briefing, setBriefing] = useState('');
   const [offlineCount, setOfflineCount] = useState(0);
+  const [keyStatus, setKeyStatus] = useState({ gemini: true, wispr: true });
 
   useEffect(() => {
     decryptLocalJson(localStorage.getItem(OFFLINE_QUEUE_KEY), []).then((items) => {
       setOfflineCount(items.length);
     });
+    getAppInfo()
+      .then((info) => {
+        setKeyStatus({
+          gemini: !!info?.gemini_configured,
+          wispr: !!info?.wispr_flow_configured,
+        });
+      })
+      .catch(() => {});
   }, []);
 
   const chatEndRef = useRef(null);
@@ -568,6 +577,13 @@ export default function ChatWindow({ language, businessType, shopName, upiId, on
             <HiSpeakerWave className={`w-3.5 h-3.5 ${isSpeaking ? 'animate-pulse' : ''}`} />
             <span>{language === 'ta' ? 'கேள்' : 'Brief'}</span>
           </button>
+        </div>
+      )}
+
+      {(!keyStatus.gemini || !keyStatus.wispr) && (
+        <div className="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20 px-3 py-1 flex flex-wrap items-center gap-2 text-[11px] text-amber-800 dark:text-amber-300">
+          {!keyStatus.gemini && <span>⚠️ GEMINI_API_KEY: key not set (offline mode)</span>}
+          {!keyStatus.wispr && <span>🎙️ WISPR_FLOW_API_KEY: key not set (browser mic fallback)</span>}
         </div>
       )}
 

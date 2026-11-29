@@ -85,6 +85,7 @@ export default function TranslationMode({
   const [activeSide, setActiveSide] = useState(null);
   const [turnHint, setTurnHint] = useState('tourist'); // 'tourist' | 'shopkeeper'
   const [isTranslating, setIsTranslating] = useState(false);
+  const [keyNotSetNotice, setKeyNotSetNotice] = useState('');
 
   const shopkeeperVoice = useVoiceRecognition(shopkeeperLang);
   const touristVoice = useVoiceRecognition(touristLang === 'auto' ? 'en' : touristLang);
@@ -154,6 +155,7 @@ export default function TranslationMode({
         setTouristText(orig);
         setTranslatedForShopkeeper(translated);
         setDetectedLang({ code: detCode, name: detName });
+        setKeyNotSetNotice(res.key_not_set ? res.notice || 'GEMINI_API_KEY key not set' : '');
         setTurnHint('shopkeeper');
 
         if (translated) {
@@ -201,6 +203,7 @@ export default function TranslationMode({
         setShopkeeperText(orig);
         setTranslatedForTourist(translated);
         setShopkeeperInput('');
+        setKeyNotSetNotice(res.key_not_set ? res.notice || 'GEMINI_API_KEY key not set' : '');
         setTurnHint('tourist');
 
         if (translated) {
@@ -290,6 +293,12 @@ export default function TranslationMode({
           </select>
         </div>
       </div>
+
+      {keyNotSetNotice && (
+        <div className="bg-amber-50 dark:bg-amber-500/15 border-b border-amber-200 dark:border-amber-500/30 px-4 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+          ⚠️ {keyNotSetNotice}
+        </div>
+      )}
 
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Tourist Panel */}

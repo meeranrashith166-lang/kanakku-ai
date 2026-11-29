@@ -10,7 +10,7 @@ from typing import Optional
 
 import httpx
 
-from backend.config import WISPR_FLOW_API_KEY
+from backend.config import WISPR_FLOW_API_KEY, is_key_configured
 
 # Official Wispr Flow Developer Platform endpoints
 WISPR_FLOW_WARMUP_URL = "https://platform-api.wisprflow.ai/api/v1/dash/warmup_dash"
@@ -23,7 +23,7 @@ WISPR_FLOW_ENDPOINTS = [
 
 async def warmup_wispr_flow() -> bool:
     """Ping Wispr Flow warmup endpoint on startup to minimize first-request cold-start latency."""
-    if not WISPR_FLOW_API_KEY or WISPR_FLOW_API_KEY == "your_wispr_flow_api_key_here":
+    if not is_key_configured(WISPR_FLOW_API_KEY):
         return False
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
@@ -58,12 +58,12 @@ async def transcribe_audio(
     Send base64-encoded 16kHz WAV audio to Wispr Flow for noise-resilient transcription.
     Returns dict: { text, confidence_ok, source, error }.
     """
-    if not WISPR_FLOW_API_KEY or WISPR_FLOW_API_KEY == "your_wispr_flow_api_key_here":
+    if not is_key_configured(WISPR_FLOW_API_KEY):
         return {
             "text": "",
             "confidence_ok": False,
             "source": "unconfigured",
-            "error": "WISPR_FLOW_API_KEY not configured",
+            "error": "WISPR_FLOW_API_KEY key not set",
         }
 
     lang_code = _LANG_MAP.get(language, "en")
