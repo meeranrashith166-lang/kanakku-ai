@@ -35,6 +35,7 @@ import useVoiceRecognition from './hooks/useVoiceRecognition';
 import useTextToSpeech from './hooks/useTextToSpeech';
 import {
   exportReport,
+  getAppInfo,
   getAuthStatus,
   getProfile,
   getSavedShopMeta,
@@ -95,6 +96,8 @@ export default function App() {
   const [forceRegisterMode, setForceRegisterMode] = useState(false);
   const [voiceToast, setVoiceToast] = useState('');
   const [globalVoiceBusy, setGlobalVoiceBusy] = useState(false);
+  const [keyNotice, setKeyNotice] = useState('');
+  const [dismissKeyNotice, setDismissKeyNotice] = useState(false);
   const [authState, setAuthState] = useState({
     checked: false,
     isRegistered: false,
@@ -171,6 +174,20 @@ export default function App() {
       setAuthState((prev) => ({ ...prev, isRegistered: true, isUnlocked: false }));
     };
     window.addEventListener('kanakku-locked', handleLocked);
+
+    getAppInfo()
+      .then((info) => {
+        const missing = [];
+        if (info && info.gemini_configured === false) missing.push('GEMINI_API_KEY');
+        if (info && info.wispr_flow_configured === false) missing.push('WISPR_FLOW_API_KEY');
+        if (missing.includes('GEMINI_API_KEY')) {
+          setKeyNotice(`${missing.join(', ')}: key not set (offline rule parser, ledger & exports active)`);
+        } else {
+          setKeyNotice('');
+        }
+      })
+      .catch(() => {});
+
     return () => window.removeEventListener('kanakku-locked', handleLocked);
   }, []);
 
@@ -608,6 +625,20 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {/* Non-blocking API Key Status Notice (when running without .env keys) */}
+        {keyNotice && !dismissKeyNotice && (
+          <div className="relative z-20 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-500/20 flex items-center justify-between gap-2 text-[11px] text-amber-800 dark:text-amber-200">
+            <span className="truncate">{keyNotice}</span>
+            <button
+              onClick={() => setDismissKeyNotice(true)}
+              className="font-semibold px-1.5 py-0.5 rounded hover:bg-amber-200/50 dark:hover:bg-amber-800/40 shrink-0"
+              aria-label="Dismiss key notice"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Main Content */}
         <main className="flex-1 overflow-hidden relative z-10">{renderPage()}</main>

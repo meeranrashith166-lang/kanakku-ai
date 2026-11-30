@@ -1,136 +1,184 @@
+<div align="center">
+
 # 🎙️ Kanakku AI (கணக்கு AI)
 
-> **Scaler × Wispr Flow Hackathon ("India Runs on Voice") — Small Business Track**  
-> *"சொல்லுங்க, கணக்கு தானா ஏறும்"* — Just speak, your accounts & measurements update automatically.
+### Voice-First AI Financial Companion, Tailor Ledger & Vernacular Trade Assistant
 
-Kanakku AI is a mobile-first, voice-first progressive web app (PWA) and Capacitor Android app designed for Indian micro-businesses—tailors, kirana stores, street vendors, and tea stalls. Shopkeepers record daily sales, expenses, wholesale dealer balances (*baaqi*), and customer stitching measurements hands-free in **Tamil, Hindi, Telugu, Kannada, Malayalam, English**, and mixed dialects.
+**"சொல்லுங்க, கணக்கு தானா ஏறும்"** — *Just speak in Tamil, Hindi, Telugu, Kannada, Malayalam, English, or mixed dialects; your sales, expenses, wholesale udhar, and tailor measurements update automatically.*
 
----
+[![Scaler × Wispr Flow Hackathon](https://img.shields.io/badge/Scaler%20%C3%97%20Wispr%20Flow-India%20Runs%20on%20Voice-10b981?style=for-the-badge)](https://github.com/meeranrashith166-lang/kanakku-ai)
+[![Docker Ready](https://img.shields.io/badge/Docker-One--Command%20Up-2496ED?style=for-the-badge&logo=docker&logoColor=white)](#-quick-start-with-docker-no-env-or-api-keys-required)
+[![FastAPI](https://img.shields.io/badge/FastAPI-2.0.0-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://kanakku-ai.onrender.com/docs)
+[![React PWA](https://img.shields.io/badge/React%2018-Vite%20PWA%20%2B%20Android-61DAFB?style=for-the-badge&logo=react&logoColor=black)](#%EF%B8%8F-tech-stack--architecture)
 
-## ✨ Core Features
+[🚀 Live Demo](https://kanakku-ai.onrender.com) · [📦 GitHub Repo](https://github.com/meeranrashith166-lang/kanakku-ai) · [📄 Pitch Deck (PDF)](./Kanakku_AI_Pitch_Deck.pdf) · [🎬 3-Min Demo Video](https://youtu.be/REPLACE_WITH_YOUR_DEMO_VIDEO_ID) · [📚 API Docs](https://kanakku-ai.onrender.com/docs)
 
-- **Wispr Flow + Dual-Mode Voice Input:** Captures 16 kHz mono PCM WAV audio for the Wispr Flow Voice Interface API (`platform-api.wisprflow.ai/api/v1/dash/api` + `warmup_dash`), paired with live browser Web Speech fallback and regional neural TTS spoken confirmations (`edge-tts`).
-- **Trade-Specific Modes (`Tailor`, `Kirana`, `Tea Stall`, `General`):**
-  - **Tailor Mode:** Dictate customer body measurements hands-free (*"ராஜா சட்டை - தோல் 16, மார்பு 38, கை 24, நீளம் 28, கூலி 600, அட்வான்ஸ் 200"*), schedule delivery dates, recall past measurements by voice, and collect balances.
-- **Multi-Intent Sales & Expense Ledger:** Log multiple sales and expenses in a single sentence with Cash / UPI / Credit tags and 1-phrase voice Undo / Amount Correction.
-- **Dealer / Supplier Ledger (`Baaqi`) + Bill OCR:** Scan wholesale bills via camera or voice, log partial supplier payments, and query pending dues aloud.
-- **Two-Way Tourist Voice Translator + UPI QR:** Auto-detects visitor speech, translates and speaks aloud to the shopkeeper, auto-opens reply mic, and generates an instant dynamic UPI payment QR code.
-- **Multi-Tenant Security & Portable Backups:** Per-shop `shop_id` isolation, Fernet encryption for PII/measurements at rest, 200k-round PBKDF2 PIN + 6-digit recovery codes, encrypted `.kanakku` backup export/restore, proxy-aware rate limiting, and EICAR/magic-byte upload filtering.
+</div>
 
 ---
 
-## 🛠️ Tech Stack
+## 🔗 Submission Links & Quick Access
 
-| Layer | Technology |
-|---|---|
-| **Frontend / Mobile** | React 18, Vite, Tailwind CSS, Recharts, `qrcode`, Capacitor Android (`com.kanakkuai.app`) |
-| **Backend** | Python FastAPI, Uvicorn |
-| **Database** | PostgreSQL (`DATABASE_URL` via `psycopg`) or local SQLite (`kanakku.db`) |
-| **Speech-to-Text** | 3-Tier Voice Pipeline: Wispr Flow API (`16kHz` WAV) → Gemini Multimodal Audio fallback → Browser Web Speech API (zero-key ready) |
-| **Text-to-Speech** | Neural `edge-tts` MP3 synthesis + browser `speechSynthesis` fallback |
-| **AI NLU & Vision** | Google Gemini 9-model cascade (`google-generativeai`) + offline rule fallback |
-
----
-
-## 🔑 Environment Variables & API Keys
-
-Copy `.env.example` to `.env` before running locally or via Docker Compose (`docker compose up` automatically loads `.env` if present, and also starts cleanly with defaults on a fresh clone).
-
-| Variable | Required? | Default / Example | Purpose & How to Get |
-| :--- | :---: | :--- | :--- |
-| `GEMINI_API_KEY` | **Required** (for AI NLU/OCR) | `AIza...` / `AQ...` | Powers intent parsing, bill photo scanning, translation & advisor. Get free at [Google AI Studio](https://aistudio.google.com/) → **Get API key**. |
-| `WISPR_FLOW_API_KEY` | **Required** (for Wispr Flow STT) | `fl-...` | Authenticates Wispr Flow speech transcription (`dash/api`, `warmup_dash`). Generate at [Wispr Flow Platform](https://platform.wisprflow.ai/) → **API Keys**. *(Without it, falls back to Chrome Web Speech / offline rule parser.)* |
-| `KANAKKU_DEVICE_KEY` | **Cloud Recommended** | 44-char Fernet key | Master key for encrypting PII & signing sessions across restarts. Auto-generated to `.device_key` locally if omitted. Generate via:<br>`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
-| `DATABASE_URL` | **Cloud Recommended** | `postgresql://user:pass@host/db?sslmode=require` | Connects to managed PostgreSQL (e.g. [Neon](https://neon.tech/) or [Supabase](https://supabase.com/)). Leave empty for local SQLite. |
-| `ALLOWED_ORIGINS` | Optional | `http://localhost:8000,capacitor://localhost,https://localhost` | Comma-separated CORS allowlist (set to your live HTTPS URL in production). |
-| `GEMINI_MODEL` | Optional | `gemini-3.7-flash` | Primary Gemini model at the front of the failover cascade. |
-| `GEMINI_MODELS` | Optional | `gemini-3.7-flash,gemini-3.5-flash-lite,...` | Comma-separated ordered Gemini fallback list. |
-| `DATABASE_PATH` | Optional | `backend/kanakku.db` *(Docker: `/app/data/kanakku.db`)* | SQLite file path when `DATABASE_URL` is unset. |
-| `DEVICE_KEY_PATH` | Optional | `backend/.device_key` *(Docker: `/app/data/.device_key`)* | File path for auto-generated local Fernet key. |
-| `VITE_API_URL` | Optional (APK Build) | `https://your-app.onrender.com` | Optional build-time API URL for Android APK *(or set live inside the app under **Shield 🛡️ → Cloud Backend URL**)*. |
+| Resource | Link / Command | Notes |
+|---|---|---|
+| **GitHub Repository (Public)** | https://github.com/meeranrashith166-lang/kanakku-ai | Full source, Dockerfile, `docker-compose.yml`, `.env.example` |
+| **Live Web App** | https://kanakku-ai.onrender.com | Hosted on Render + Neon PostgreSQL over HTTPS |
+| **One-Command Docker Start** | `docker compose up --build` | Opens app directly at **`http://localhost:8000`** |
+| **Pitch Deck (PDF)** | [Kanakku_AI_Pitch_Deck.pdf](./Kanakku_AI_Pitch_Deck.pdf) | Problem/solution, TAM, AI dependency fallbacks & GTM plan |
+| **Demo Video (YouTube, ≤ 3 min)** | *[Insert YouTube Unlisted/Public URL before final form submit]* | Walkthrough of live voice bookkeeping, recordings vault, translator & exports |
+| **API Health & Key Status** | `http://localhost:8000/health` · `http://localhost:8000/api/info` | Works without `.env`; reports `"key not set"` cleanly if AI keys omitted |
 
 ---
 
-## 🐳 Run With Docker Compose (Fresh Clone)
+## ✨ Complete Features
+
+### 1. 🎙️ Voice-First AI Ledger & Multi-Language Understanding
+- **9 Languages & Regional Dialects:** Tamil (`ta`), Hindi (`hi`), Telugu (`te`), Kannada (`kn`), Malayalam (`ml`), English (`en`), Bengali (`bn`), Marathi (`mr`), and Gujarati (`gu`), plus natural Tanglish/Hinglish mixing.
+- **4 Specialized Trade Modes:** `Tailor Shop` (`tailor`), `Kirana / Grocery` (`kirana`), `Tea Stall / Food` (`tea_stall`), and `General Store` (`general`).
+- **3-Tier Resilient STT Pipeline:**
+  1. **Wispr Flow API** (`platform-api.wisprflow.ai/api/v1/dash/api` + `/warmup_dash` with 16 kHz mono PCM WAV audio)
+  2. **Gemini Multimodal Audio Failover** across an ordered **9-model Gemini cascade**
+  3. **Browser Web Speech API + Zero-Key Offline Rule Parser** (`_fallback_parse`), allowing full startup and core usage even when no `.env` or API keys are provided.
+- **13 Structured Intents & Multi-Action Parsing:** `record_sale`, `record_expense`, `tailor_order`, `tailor_recall`, `dealer_credit`, `dealer_payment`, `check_balance`, `daily_summary`, `get_advice`, `business_setup`, `navigate_page`, `undo_last`, `correct_last`, and `general_chat`.
+- **Smart Safety Rails:** Targeted slot-filling (`missing_slots`) asks for missing prices or customer names instead of guessing `₹0`, plus extreme-outlier confirmation (`needs_confirmation`) and 1-sentence voice Undo / Correct Last Amount.
+- **16 Neural Voices (`edge-tts`):** Natural spoken confirmations, morning briefings, tailor recall readouts, and translations with browser `speechSynthesis` fallback.
+
+### 2. 🧭 Universal Voice Navigation & Global Floating Mic
+- Speak anywhere in the app via the main Voice Chat or the persistent **floating mic button** across non-chat screens:
+  - Navigate screens hands-free: *"Open tailor"*, *"Show sales"*, *"Go to dealers"*, *"Show expenses"*, *"Open dashboard"*, *"Show recordings"*, *"Open translator"*, *"Open vault"*, or *"Log out"*.
+  - Trigger instant exports by voice: *"Download PDF report"*, *"Download Excel sheet"*, etc.
+
+### 3. 🔒 Encrypted & Separated Voice Recordings Vault (`Logs`)
+- **Encrypted at Rest:** Voice clips (`≤ 2 MB`) and transcripts from `/api/voice/process-audio` and `/api/voice/tourist-translate` are encrypted before DB persistence using **Fernet (`enc:` text & `encb:` audio blobs)**.
+- **Categorized & Shop-Isolated:** Automatically tagged by intent category (`sales`, `tailor`, `dealers`, `expenses`, `translator`, `summary`, `general`) and strictly scoped by `shop_id`.
+- **Simple Review UI ([RecordingsVault.jsx](./frontend/src/components/RecordingsVault.jsx)):** Filter by category chips, inspect clean `"You Spoke"` vs. `"Kanakku AI Saved / Replied"` cards, play authenticated audio streams, listen via TTS, or delete individual entries.
+
+### 4. ✂️ Tailor Measurement Cards, Sales, Expenses & Udhar + Bill OCR
+- **Tailor Mode ([TailorOrders.jsx](./frontend/src/components/TailorOrders.jsx)):** Capture and recall bilingual body measurements (`shoulder`, `chest`, `waist`, `hip`, `sleeve`, `length`, `neck`), garment types (`shirt`, `pant`, `blouse`, `churidar`, `saree_fall`), delivery due dates, advance payments, workflow status (`pending` → `stitched` → `delivered`), and auto-sync balances into sales.
+- **Sales & Expense Ledgers ([SalesLog.jsx](./frontend/src/components/SalesLog.jsx), [ExpenseTracker.jsx](./frontend/src/components/ExpenseTracker.jsx)):** Track cash/UPI/credit sales by date and categorize expenses (`rent`, `electricity`, `stock`, `transport`, `salary`, `maintenance`, `misc`) with Recharts donut visualization.
+- **Dealer *Baaqi* Tracker & Camera Bill Scanner ([DealerTracker.jsx](./frontend/src/components/DealerTracker.jsx)):** Track supplier credits/payments and scan paper wholesale bills (`POST /api/voice/scan-bill`) via Gemini Vision.
+
+### 5. 🌍 Two-Way Tourist Mode Translator & Dynamic UPI QR Checkout
+- **Auto-Detect Visitor Translator ([TranslationMode.jsx](./frontend/src/components/TranslationMode.jsx)):** Live bidirectional voice/text translation across English, French, Spanish, German, Japanese, Chinese, Arabic, Korean, and regional Indian languages with spoken neural playback.
+- **Instant UPI QR Code:** Generates scannable UPI QR payment codes (`qrcode`) on the shopkeeper's phone and logs completed UPI sales in one tap.
+
+### 6. 📊 Live Dashboard & 6-Format Instant Report Downloads
+- **Analytics & AI Advisor ([Dashboard.jsx](./frontend/src/components/Dashboard.jsx)):** Real-time revenue, expense & profit KPIs, 7-day trend `AreaChart`, top items, dealer receivables, proactive `/api/analytics/briefing`, and personalized `/api/analytics/advisor`.
+- **Download Anytime in 6 Formats ([ReportExportModal.jsx](./frontend/src/components/ReportExportModal.jsx)):** Zero-dependency stdlib exporter ([report_exporter.py](./backend/services/report_exporter.py)) generates **PDF** (`.pdf`), **Excel Workbook** (`.xlsx`), **CSV** (`.csv`), **Printable HTML** (`.html`), **Plain Text / WhatsApp** (`.txt`), and **JSON** (`.json`), filterable by period (`all`, `daily`, `weekly`, `monthly`, or custom dates) and ledger scope (`all`, `sales`, `expenses`, `dealers`, `tailor`), with spreadsheet formula-injection neutralization.
+
+### 7. 🛡️ Persistent Auth, Multi-Tenancy, Portable Backups & Security
+- **Login Gate & Persistent Session Until Logout:** 4-step registration (language → mobile/shop/trade → 4–6 digit PIN → 6-digit recovery code), optional biometric unlock flag, demo skip option on uninitialized instances, and `localStorage`-persisted 30-day HMAC-SHA256 tokens + active tab state across browser/app closes until explicit **Log Out**.
+- **Portable `.kanakku` Encrypted Backups ([VaultSettingsModal.jsx](./frontend/src/components/VaultSettingsModal.jsx)):** Export and restore shop snapshots encrypted with passphrase-derived PBKDF2 + Fernet (`pbkv2:` / `enc:`).
+- **Defense-in-Depth Controls:** Per-shop `shop_id` IDOR isolation, 200k-iteration PBKDF2-HMAC-SHA256 PIN/recovery hashing, HMAC blind-indexed mobile lookup, browser Web Crypto `AES-GCM` 256-bit local cache vault, proxy-aware brute-force lockout, sliding-window API rate limits (`180` req/min), EICAR & binary magic-byte upload checks (`10 MB` cap), parameterized SQL (`SQLite` & `PostgreSQL`), strict CORS, and OWASP security headers (`CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `HSTS`).
+
+---
+
+## 🐳 Quick Start With Docker (No `.env` or API Keys Required)
+
+Kanakku AI starts and opens its complete UI cleanly **without any `.env` file or secret API keys** (features needing external keys show clear `"key not set"` indicators and use offline fallbacks automatically):
 
 ```bash
-git clone <YOUR_PUBLIC_REPO_URL>
-cd "Kanakku AI"
+git clone https://github.com/meeranrashith166-lang/kanakku-ai.git
+cd kanakku-ai
 
-# Optional: add your API keys so AI & Wispr Flow features are active
-cp .env.example .env
-
-# Build and start backend + built React PWA on port 8000
+# Start full web app (multi-stage React build + FastAPI backend) on port 8000
 docker compose up --build
 ```
 
-Open **`http://localhost:8000`** (health check: `http://localhost:8000/health`).
+Then open **`http://localhost:8000`** in your browser.
+*(Optional: copy `.env.example` to `.env` and add `GEMINI_API_KEY` / `WISPR_FLOW_API_KEY` to enable cloud LLM & Wispr Flow transcription.)*
 
 ---
 
-## 💻 Local Setup (Without Docker)
+## 🛠️ Tech Stack & Architecture
 
-1. **Install backend dependencies:**
-   ```powershell
-   pip install -r requirements.txt
-   ```
+| Layer | Technology |
+|---|---|
+| **Frontend / Mobile** | React 18, Vite 8, Tailwind CSS, Recharts, `qrcode`, React Icons, Capacitor Android (`com.kanakkuai.app`) |
+| **Backend API** | Python 3.11+, FastAPI 2.0, Uvicorn, Pydantic v2 |
+| **Dual Storage** | PostgreSQL (`DATABASE_URL` via `psycopg`) for cloud SaaS **or** local SQLite (`kanakku.db`) with zero setup |
+| **Speech Pipeline** | Wispr Flow API (`16 kHz` PCM WAV) → Gemini Audio cascade → Web Speech API + deterministic offline parser |
+| **Neural TTS** | Microsoft Edge Neural Voices (`edge-tts`) + browser `speechSynthesis` fallback |
+| **Security** | `cryptography` Fernet, PBKDF2-HMAC-SHA256, HMAC-SHA256 tokens, Web Crypto `AES-GCM` |
 
-2. **Build the frontend:**
-   ```powershell
-   cd frontend
-   npm install
-   npm run build
-   cd ..
-   ```
+---
 
-3. **Configure environment variables:**
-   Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY` and `WISPR_FLOW_API_KEY`.
+## 💻 Local Development (Without Docker)
 
-4. **Run the application:**
-   ```powershell
-   uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
-   ```
-   Open **`http://localhost:8000`** in Chrome and allow microphone access.
+```bash
+# 1. Install Python dependencies
+pip install -r requirements.txt
+
+# 2. Build the React frontend
+cd frontend
+npm install
+npm run build
+cd ..
+
+# 3. (Optional) Configure keys — works with or without .env
+cp .env.example .env
+
+# 4. Launch server on port 8000
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Open **`http://localhost:8000`** (interactive OpenAPI docs at `http://localhost:8000/docs`).
+
+---
+
+## 🔑 Environment Variables (`.env.example`)
+
+| Variable | Required? | Default / Example | Purpose |
+| :--- | :---: | :--- | :--- |
+| `GEMINI_API_KEY` | Optional (NLU/OCR) | `your_gemini_api_key_here` | Gemini intent parsing, bill photo OCR, translator & business advisor |
+| `WISPR_FLOW_API_KEY` | Optional (STT) | `your_wispr_flow_api_key_here` | Wispr Flow speech-to-text (`dash/api` & `warmup_dash`) |
+| `KANAKKU_DEVICE_KEY` | Cloud Recommended | 44-char Fernet key | Master encryption & signing key *(auto-generated locally to `.device_key` if omitted)* |
+| `DATABASE_URL` | Cloud Recommended | `postgresql://...` | Neon / PostgreSQL DSN *(defaults to local SQLite if empty)* |
+| `ALLOWED_ORIGINS` | Optional | `http://localhost:8000,...` | Strict CORS allowlist |
+| `PORT` | Optional | `8000` | Exposed server & `docker-compose.yml` port |
 
 ---
 
 ## 📁 Project Structure
 
 ```text
-Kanakku AI/
-├── .env.example
-├── .gitignore
-├── .dockerignore
-├── Dockerfile               # Multi-stage Node 22 + Python 3.11 production image
-├── docker-compose.yml       # Single-command `docker compose up` with persistent /app/data volume
-├── render.yaml              # Render Blueprint deployment config
-├── requirements.txt
+kanakku-ai/
+├── .env.example                    # Placeholder env variables (zero secrets)
+├── .gitignore & .dockerignore      # Keeps .env, .device_key, *.db, node_modules excluded
+├── Dockerfile                      # Multi-stage Node 22 + Python 3.11 web container
+├── docker-compose.yml              # Single-command `docker compose up` on port 8000
+├── render.yaml                     # Render Blueprint deployment config
+├── requirements.txt                # FastAPI, Cryptography, Edge-TTS, Psycopg, Google GenAI
+├── Kanakku_AI_Pitch_Deck.pdf       # Competition Pitch Deck (Problem, Market, Dependencies, Launch Plan)
 ├── backend/
-│   ├── main.py              # FastAPI entry point, CSP/security headers, rate limit & static serving
-│   ├── config.py            # Env config, Gemini model cascade, languages & business modes
-│   ├── database.py          # Dual-engine SQLite/PostgreSQL multi-tenant schema & backup/restore
+│   ├── main.py                     # FastAPI entry point, OWASP security headers, CORS, rate limiting & SPA serving
+│   ├── config.py                   # Env config, key checks, 9-model Gemini cascade & 9 supported languages
+│   ├── database.py                 # Dual-engine SQLite/Postgres multi-tenant schema, recordings & backups
 │   ├── routers/
-│   │   ├── auth.py          # /api/auth (register, PIN login, 6-digit recovery reset, .kanakku backup/restore)
-│   │   ├── voice.py         # /api/voice (/process, /process-audio, /tourist-translate, /scan-bill, /tts)
-│   │   ├── profile.py       # /api/profile
-│   │   ├── tailor.py        # /api/tailor/orders & measurement recall
-│   │   ├── sales.py         # /api/sales
-│   │   ├── dealers.py       # /api/dealers
-│   │   ├── expenses.py      # /api/expenses
-│   │   ├── analytics.py     # /api/analytics/dashboard, /advisor, /briefing, /trends
-│   │   └── chat.py          # /api/chat/history
+│   │   ├── auth.py                 # Register, PIN login, recovery reset, PIN change & .kanakku backup/restore
+│   │   ├── voice.py                # /process, /process-audio, /translate, /tourist-translate, /tts, /scan-bill
+│   │   ├── recordings.py           # Encrypted Recordings Vault CRUD + authenticated audio streaming
+│   │   ├── tailor.py               # Tailor orders, measurement search & balance collection
+│   │   ├── sales.py                # Sales CRUD & today's ledger
+│   │   ├── dealers.py              # Dealer udhar accounts & transactions
+│   │   ├── expenses.py             # Categorized expense tracking
+│   │   ├── analytics.py            # Dashboard metrics, briefing, AI advisor, trends & 6-format export
+│   │   ├── profile.py              # Shop & language profile API
+│   │   └── chat.py                 # Encrypted chat history API
 │   └── services/
-│       ├── wispr_flow.py    # Wispr Flow REST transcription & warmup integration
-│       ├── ai_engine.py     # Gemini 9-model failover, dialect rules, bill OCR & translator
-│       ├── security.py      # Fernet encryption, PBKDF2 PIN/recovery hashing, HMAC tokens & upload defense
-│       └── tts_service.py   # Neural MP3 TTS via edge-tts
+│       ├── wispr_flow.py           # Wispr Flow REST transcription & warmup integration
+│       ├── ai_engine.py            # Gemini cascade, voice navigation matcher, rule fallback & bill OCR
+│       ├── report_exporter.py      # Zero-CVE stdlib exporter (PDF, XLSX, CSV, HTML, TXT, JSON)
+│       ├── security.py             # Fernet text/bytes encryption, PBKDF2 hashing, HMAC tokens & upload defense
+│       └── tts_service.py          # 16 neural voices via edge-tts
 └── frontend/
-    ├── android/             # Capacitor Android project (com.kanakkuai.app)
+    ├── android/                    # Capacitor Android wrapper (com.kanakkuai.app)
     └── src/
-        ├── App.jsx
-        ├── hooks/           # useVoiceRecognition.js (16kHz WAV encoder), useTextToSpeech.js
-        ├── services/api.js  # Axios client with session lock & configurable APK Cloud URL
-        ├── utils/deviceVault.js
-        └── components/      # SimpleAuthLock, VaultSettingsModal, ChatWindow, TailorOrders,
-                             # SalesLog, DealerTracker, ExpenseTracker, Dashboard, TranslationMode
+        ├── App.jsx                 # Persistent login gate, global floating voice nav & multi-page shell
+        ├── hooks/                  # useVoiceRecognition.js (16 kHz WAV encoder), useTextToSpeech.js
+        ├── services/api.js         # Axios API client with localStorage session persistence
+        ├── utils/deviceVault.js    # Web Crypto AES-GCM 256-bit local cache vault
+        └── components/             # ChatWindow, RecordingsVault, TailorOrders, SalesLog, DealerTracker,
+                                    # ExpenseTracker, Dashboard, TranslationMode, ReportExportModal,
+                                    # SimpleAuthLock, VaultSettingsModal
 ```

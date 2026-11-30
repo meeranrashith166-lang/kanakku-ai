@@ -1,0 +1,268 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [ 5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R ] /Count 6 >>
+endobj
+4 0 obj
+<< /Length 1721 >>
+stream
+0.976 0.984 0.988 rg 0 0 842 595 re f
+0.063 0.725 0.506 rg 0 583 842 12 re f
+0.039 0.451 0.322 rg
+BT /F2 9 Tf 48 552 Td (SLIDE 1 OF 6  |  OVERVIEW) Tj ET
+0.059 0.090 0.165 rg
+BT /F2 22 Tf 48 522 Td (Kanakku AI - Voice-First AI Financial Companion) Tj ET
+0.392 0.455 0.545 rg
+BT /F1 11 Tf 48 500 Td (Scaler x Wispr Flow Hackathon \(India Runs on Voice\)  |  Small Business Track) Tj ET
+0.820 0.855 0.898 RG 1 w 48 486 m 794 486 l S
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 460 Td (One-Line Pitch) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 440 Td (- Kanakku AI is a vernacular voice-first bookkeeping, tailor measurement card, supplier credit ledger, and) Tj ET
+BT /F1 10.5 Tf 56 425 Td (  customer translator web app for India's small neighborhood merchants.) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 396 Td (Core Promise) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 376 Td (- "Sollunga, kanakku thaana yerum" - Speak naturally in Tamil, Hindi, Telugu, Kannada, Malayalam, English,) Tj ET
+BT /F1 10.5 Tf 56 361 Td (  or mixed dialects \(Tanglish / Hinglish\) and accounts update automatically.) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 332 Td (Live Working Prototype & Code) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 312 Td (- Live Web App: https://kanakku-ai.onrender.com) Tj ET
+BT /F1 10.5 Tf 56 293 Td (- GitHub Repo \(Public\): https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F1 10.5 Tf 56 274 Td (- One-Command Local Run: docker compose up --build \(port 8000, starts without .env or API keys\)) Tj ET
+0.470 0.520 0.600 rg
+BT /F1 9 Tf 48 24 Td (Kanakku AI | Scaler x Wispr Flow Hackathon | https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F2 9 Tf 755 24 Td (Page 1 / 6) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 2427 >>
+stream
+0.976 0.984 0.988 rg 0 0 842 595 re f
+0.063 0.725 0.506 rg 0 583 842 12 re f
+0.039 0.451 0.322 rg
+BT /F2 9 Tf 48 552 Td (SLIDE 2 OF 6  |  PROBLEM & SOLUTION) Tj ET
+0.059 0.090 0.165 rg
+BT /F2 22 Tf 48 522 Td (Problem & Solution) Tj ET
+0.392 0.455 0.545 rg
+BT /F1 11 Tf 48 500 Td (Replacing error-prone paper notebooks and English-only SaaS with hands-free vernacular voice) Tj ET
+0.820 0.855 0.898 RG 1 w 48 486 m 794 486 l S
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 460 Td (Who Has The Problem & Why Existing Tools Fail) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 440 Td (- Local tailors, kirana/grocery stores, tea stalls, and micro-vendors handle rapid cash/UPI/credit sales) Tj ET
+BT /F1 10.5 Tf 56 425 Td (  while serving walk-in customers with full hands.) Tj ET
+BT /F1 10.5 Tf 56 406 Td (- Existing accounting software requires typing on small English-only keyboards, causing missed credit) Tj ET
+BT /F1 10.5 Tf 56 391 Td (  \(udhar/baaqi\) entries, lost paper measurement slips, and uncounted daily profit.) Tj ET
+BT /F1 10.5 Tf 56 372 Td (- Tourist-facing shopkeepers also lose sales when customers speak Hindi, English, or foreign languages that) Tj ET
+BT /F1 10.5 Tf 56 357 Td (  the shopkeeper cannot read or reply to.) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 328 Td (How Kanakku AI Solves It) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 308 Td (- Hands-Free Multi-Intent Voice Ledger: One spoken sentence logs multiple sales, expenses, dealer) Tj ET
+BT /F1 10.5 Tf 56 293 Td (  credits/payments, or tailor measurements with slot-filling and outlier confirmation.) Tj ET
+BT /F1 10.5 Tf 56 274 Td (- Universal Voice Navigation + Recordings Vault: Voice commands switch screens or download reports; all) Tj ET
+BT /F1 10.5 Tf 56 259 Td (  voice clips and transcripts are saved encrypted and separated by category.) Tj ET
+BT /F1 10.5 Tf 56 240 Td (- Tourist Mode + Instant UPI QR: Auto-detects visitor speech, translates aloud with neural voices, and shows) Tj ET
+BT /F1 10.5 Tf 56 225 Td (  an instant dynamic UPI QR code on screen.) Tj ET
+BT /F1 10.5 Tf 56 206 Td (- Download Anytime in 6 Formats: Instant PDF, Excel \(.xlsx\), CSV, Printable HTML, WhatsApp Text, and JSON) Tj ET
+BT /F1 10.5 Tf 56 191 Td (  exports.) Tj ET
+0.470 0.520 0.600 rg
+BT /F1 9 Tf 48 24 Td (Kanakku AI | Scaler x Wispr Flow Hackathon | https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F2 9 Tf 755 24 Td (Page 2 / 6) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 2283 >>
+stream
+0.976 0.984 0.988 rg 0 0 842 595 re f
+0.063 0.725 0.506 rg 0 583 842 12 re f
+0.039 0.451 0.322 rg
+BT /F2 9 Tf 48 552 Td (SLIDE 3 OF 6  |  TARGET USERS & MARKET SIZE) Tj ET
+0.059 0.090 0.165 rg
+BT /F2 22 Tf 48 522 Td (Who It Is For & Addressable Scale) Tj ET
+0.392 0.455 0.545 rg
+BT /F1 11 Tf 48 500 Td (Built specifically for India's non-English-first micro-merchants and artisans) Tj ET
+0.820 0.855 0.898 RG 1 w 48 486 m 794 486 l S
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 460 Td (Primary User Personas) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 440 Td (- 1. Independent Tailors & Boutiques: Record customer shoulder/chest/waist/sleeve/length measurements,) Tj ET
+BT /F1 10.5 Tf 56 425 Td (  stitching status, advance, and delivery dates completely by voice.) Tj ET
+BT /F1 10.5 Tf 56 406 Td (- 2. Kirana Stores & General Merchants: Track fast daily cash/UPI/credit sales, stock expenses, supplier) Tj ET
+BT /F1 10.5 Tf 56 391 Td (  udhar balances \(baaqi\), and scan paper wholesale bills via camera.) Tj ET
+BT /F1 10.5 Tf 56 372 Td (- 3. Tea Stalls, Street Vendors & Tourist Bazaar Shops: Log high-frequency micro-sales, bridge customer) Tj ET
+BT /F1 10.5 Tf 56 357 Td (  language barriers with two-way voice translation, and collect UPI QR payments.) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 328 Td (Market Opportunity) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 308 Td (- India has over 63 million MSMEs \(Ministry of MSME\), including an estimated 12+ million neighborhood kirana) Tj ET
+BT /F1 10.5 Tf 56 293 Td (  and retail shops plus millions of independent tailoring units and food stalls.) Tj ET
+BT /F1 10.5 Tf 56 274 Td (- Over 90% of micro-merchants still rely on physical paper notebooks \(khata\) or memory because smartphone) Tj ET
+BT /F1 10.5 Tf 56 259 Td (  typing in English slows them down at peak shop hours.) Tj ET
+BT /F1 10.5 Tf 56 240 Td (- Zero-typing regional voice UI \(supporting 9 Indian/English languages and mixed speech\) unlocks digital) Tj ET
+BT /F1 10.5 Tf 56 225 Td (  bookkeeping for shopkeepers already using budget Android phones with Chrome.) Tj ET
+0.470 0.520 0.600 rg
+BT /F1 9 Tf 48 24 Td (Kanakku AI | Scaler x Wispr Flow Hackathon | https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F2 9 Tf 755 24 Td (Page 3 / 6) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 2424 >>
+stream
+0.976 0.984 0.988 rg 0 0 842 595 re f
+0.063 0.725 0.506 rg 0 583 842 12 re f
+0.039 0.451 0.322 rg
+BT /F2 9 Tf 48 552 Td (SLIDE 4 OF 6  |  DEPENDENCIES & RESILIENCE) Tj ET
+0.059 0.090 0.165 rg
+BT /F2 22 Tf 48 522 Td (What It Depends On & Fallback Strategy) Tj ET
+0.392 0.455 0.545 rg
+BT /F1 11 Tf 48 500 Td (Designed so the product never breaks if an AI provider becomes costly or unavailable) Tj ET
+0.820 0.855 0.898 RG 1 w 48 486 m 794 486 l S
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 460 Td (External Voice, AI & Infrastructure Services Used) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 440 Td (- Speech-to-Text \(STT\): Wispr Flow REST API \(16 kHz PCM WAV\) for noise-resilient voice capture, plus Google) Tj ET
+BT /F1 10.5 Tf 56 425 Td (  Gemini multimodal audio.) Tj ET
+BT /F1 10.5 Tf 56 406 Td (- Natural Language Understanding \(NLU\) & OCR: Google Gemini ordered 9-model failover cascade for multi-) Tj ET
+BT /F1 10.5 Tf 56 391 Td (  intent extraction, translation, and dealer bill image scanning.) Tj ET
+BT /F1 10.5 Tf 56 372 Td (- Text-to-Speech \(TTS\): Microsoft Edge Neural Voices \(edge-tts\) across 16 regional and international voices.) Tj ET
+BT /F1 10.5 Tf 56 353 Td (- App Hosting & Database: Python FastAPI + React PWA packaged in Docker; PostgreSQL \(Neon/cloud\) or local) Tj ET
+BT /F1 10.5 Tf 56 338 Td (  SQLite.) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 309 Td (What Happens If APIs Get Costly, Rate-Limited, or Stop Working) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 289 Td (- STT Failover: If Wispr Flow is unconfigured or throttled, audio falls back to Gemini Audio -> free on-) Tj ET
+BT /F1 10.5 Tf 56 274 Td (  device Browser Web Speech API \(zero server cost\).) Tj ET
+BT /F1 10.5 Tf 56 255 Td (- NLU Failover: If Gemini hits quota or GEMINI_API_KEY is absent, Kanakku AI cascades across 9 model tiers) Tj ET
+BT /F1 10.5 Tf 56 240 Td (  and then cleanly switches to our built-in deterministic offline rule parser + exact 'key not set' notices.) Tj ET
+BT /F1 10.5 Tf 56 221 Td (- Zero-Lock-In Architecture: TTS falls back to browser speechSynthesis; PDF/Excel/CSV reports use Python) Tj ET
+BT /F1 10.5 Tf 56 206 Td (  stdlib with zero paid SaaS dependencies; SQLite works 100% locally offline.) Tj ET
+0.470 0.520 0.600 rg
+BT /F1 9 Tf 48 24 Td (Kanakku AI | Scaler x Wispr Flow Hackathon | https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F2 9 Tf 755 24 Td (Page 4 / 6) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Length 2426 >>
+stream
+0.976 0.984 0.988 rg 0 0 842 595 re f
+0.063 0.725 0.506 rg 0 583 842 12 re f
+0.039 0.451 0.322 rg
+BT /F2 9 Tf 48 552 Td (SLIDE 5 OF 6  |  LAUNCH PLAN) Tj ET
+0.059 0.090 0.165 rg
+BT /F2 22 Tf 48 522 Td (Launch Plan & Growth Strategy) Tj ET
+0.392 0.455 0.545 rg
+BT /F1 11 Tf 48 500 Td (Practical grassroots adoption among neighborhood merchants without heavy ad spend) Tj ET
+0.820 0.855 0.898 RG 1 w 48 486 m 794 486 l S
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 460 Td (Phase 1 \(Weeks 1-4\): Direct Merchant Pilot in High-Density Local Markets) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 440 Td (- Onboard 30-50 tailors, kirana stores, and tourist bazaar stalls across neighborhood markets in Tamil Nadu) Tj ET
+BT /F1 10.5 Tf 56 425 Td (  using one-tap QR / WhatsApp onboarding with voice setup.) Tj ET
+BT /F1 10.5 Tf 56 406 Td (- Measure daily voice retention, measurement recall speed, and reduction in forgotten udhar entries to) Tj ET
+BT /F1 10.5 Tf 56 391 Td (  refine dialect dictionaries \(Tanglish / Hinglish terms\).) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 362 Td (Phase 2 \(Months 2-4\): Built-In Virality & Zero-Friction Distribution) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 342 Td (- Built-in Viral Loop: Shopkeepers already share daily TXT/PDF statements and UPI payment QRs over WhatsApp) Tj ET
+BT /F1 10.5 Tf 56 327 Td (  to suppliers and customers - carrying 'Sent via Kanakku AI'.) Tj ET
+BT /F1 10.5 Tf 56 308 Td (- Zero-App-Install PWA + Optional Android APK: Any shopkeeper runs the full voice app directly in mobile) Tj ET
+BT /F1 10.5 Tf 56 293 Td (  Chrome or installs it to their home screen in one tap.) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 264 Td (Phase 3 \(Months 4+\): Trade Associations & Sustainable Monetization) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 244 Td (- Partner with regional tailor associations, wholesale distributors, and local micro-finance groups to pre-) Tj ET
+BT /F1 10.5 Tf 56 229 Td (  load trade templates.) Tj ET
+BT /F1 10.5 Tf 56 210 Td (- Monetization: Core offline ledger & browser voice stay Free Forever; optional Pro cloud tier \(cloud) Tj ET
+BT /F1 10.5 Tf 56 195 Td (  encrypted backup, multi-staff sync & managed AI voice\) priced under Rs. 99/month.) Tj ET
+0.470 0.520 0.600 rg
+BT /F1 9 Tf 48 24 Td (Kanakku AI | Scaler x Wispr Flow Hackathon | https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F2 9 Tf 755 24 Td (Page 5 / 6) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 12 0 R >>
+endobj
+14 0 obj
+<< /Length 2040 >>
+stream
+0.976 0.984 0.988 rg 0 0 842 595 re f
+0.063 0.725 0.506 rg 0 583 842 12 re f
+0.039 0.451 0.322 rg
+BT /F2 9 Tf 48 552 Td (SLIDE 6 OF 6  |  SECURITY, TRACTION & SUBMISSION) Tj ET
+0.059 0.090 0.165 rg
+BT /F2 22 Tf 48 522 Td (Prototype Readiness, Security & Links) Tj ET
+0.392 0.455 0.545 rg
+BT /F1 11 Tf 48 500 Td (Tested end-to-end as a multi-tenant, Dockerized web application ready for real merchants) Tj ET
+0.820 0.855 0.898 RG 1 w 48 486 m 794 486 l S
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 460 Td (Security & Reliability Highlights) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 440 Td (- Persistent Login Until Explicit Log Out: 4-6 digit PIN lock + 6-digit recovery code \(PBKDF2-HMAC-SHA256) Tj ET
+BT /F1 10.5 Tf 56 425 Td (  200k rounds\), staying unlocked across app closes until Log Out.) Tj ET
+BT /F1 10.5 Tf 56 406 Td (- Encryption at Rest & Shop Isolation: Fernet \(AES-128-CBC + HMAC\) encrypts PII, tailor measurements, and) Tj ET
+BT /F1 10.5 Tf 56 391 Td (  saved voice clips/transcripts; strict shop_id isolation blocks cross-shop IDOR.) Tj ET
+BT /F1 10.5 Tf 56 372 Td (- Upload & API Hardening: EICAR/executable/magic-byte upload filtering, sliding-window rate limiting, proxy-) Tj ET
+BT /F1 10.5 Tf 56 357 Td (  aware PIN lockout, Bandit static check \(0 issues\), and E2E verification passing.) Tj ET
+0.039 0.451 0.322 rg
+BT /F2 12.5 Tf 48 328 Td (Submission Checklist) Tj ET
+0.118 0.161 0.231 rg
+BT /F1 10.5 Tf 56 308 Td (- 1. Public GitHub Repo: https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F1 10.5 Tf 56 289 Td (- 2. Docker Command: docker compose up --build -> http://localhost:8000 \(works with zero .env / keys\)) Tj ET
+BT /F1 10.5 Tf 56 270 Td (- 3. Live Deployed Web App: https://kanakku-ai.onrender.com) Tj ET
+BT /F1 10.5 Tf 56 251 Td (- 4. Pitch Deck PDF: Kanakku_AI_Pitch_Deck.pdf \(this document\)) Tj ET
+0.470 0.520 0.600 rg
+BT /F1 9 Tf 48 24 Td (Kanakku AI | Scaler x Wispr Flow Hackathon | https://github.com/meeranrashith166-lang/kanakku-ai) Tj ET
+BT /F2 9 Tf 755 24 Td (Page 6 / 6) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 14 0 R >>
+endobj
+16 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000015 00000 n 
+0000000112 00000 n 
+0000000214 00000 n 
+0000000306 00000 n 
+0000002079 00000 n 
+0000002215 00000 n 
+0000004694 00000 n 
+0000004830 00000 n 
+0000007165 00000 n 
+0000007301 00000 n 
+0000009778 00000 n 
+0000009916 00000 n 
+0000012395 00000 n 
+0000012533 00000 n 
+0000014626 00000 n 
+0000014764 00000 n 
+trailer
+<< /Size 17 /Root 16 0 R >>
+startxref
+14814
+%%EOF
