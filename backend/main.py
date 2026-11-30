@@ -23,7 +23,7 @@ from backend.config import (
     is_key_configured,
 )
 from backend.database import IS_POSTGRES, init_db
-from backend.routers import analytics, auth, chat, dealers, expenses, profile, sales, tailor, voice
+from backend.routers import analytics, auth, chat, dealers, expenses, profile, recordings, sales, tailor, voice
 from backend.services.ai_engine import get_ai_status
 from backend.services.security import check_rate_limit, get_client_ip
 from backend.services.wispr_flow import warmup_wispr_flow
@@ -98,6 +98,7 @@ app.include_router(dealers.router)
 app.include_router(expenses.router)
 app.include_router(analytics.router)
 app.include_router(chat.router)
+app.include_router(recordings.router)
 
 _frontend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "dist")
 

@@ -12,7 +12,9 @@ from typing import Any, Optional
 
 from backend.config import DATABASE_PATH, DATABASE_URL, DEFAULT_BUSINESS_TYPE, DEFAULT_LANGUAGE
 from backend.services.security import (
+    decrypt_bytes,
     decrypt_text,
+    encrypt_bytes,
     encrypt_text,
     get_current_shop_id,
     hash_mobile_lookup,
@@ -299,6 +301,21 @@ def init_db() -> None:
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """,
+            f"""
+            CREATE TABLE IF NOT EXISTS voice_recordings (
+                id {id_pk},
+                shop_id INTEGER NOT NULL DEFAULT 1,
+                category TEXT NOT NULL DEFAULT 'general',
+                language TEXT NOT NULL DEFAULT 'ta',
+                stt_source TEXT NOT NULL DEFAULT 'browser',
+                transcript_enc TEXT NOT NULL DEFAULT '',
+                ai_reply_enc TEXT NOT NULL DEFAULT '',
+                audio_enc TEXT NOT NULL DEFAULT '',
+                mime_type TEXT NOT NULL DEFAULT 'audio/wav',
+                size_bytes INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """,
         ]
 
         for stmt in ddl_statements:
@@ -328,6 +345,7 @@ def init_db() -> None:
             "CREATE INDEX IF NOT EXISTS idx_dealers_shop ON dealers(shop_id)",
             "CREATE INDEX IF NOT EXISTS idx_expenses_shop ON expenses(shop_id, created_at)",
             "CREATE INDEX IF NOT EXISTS idx_chat_shop ON chat_history(shop_id, id)",
+            "CREATE INDEX IF NOT EXISTS idx_recordings_shop ON voice_recordings(shop_id, category, id)",
         ):
             conn.execute(idx_sql)
 
@@ -1602,5 +1620,139 @@ def restore_shop_snapshot(snapshot: dict, shop_id: Optional[int] = None) -> dict
 
         conn.commit()
         return {"restored": counts, "shop_id": sid}
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Encrypted Separated Voice Recordings Vault (Shop-Scoped)
+# ---------------------------------------------------------------------------
+
+_ALLOWED_RECORDING_CATEGORIES = ("sales", "tailor", "dealers", "expenses", "translator", "summary", "navigation", "general")
+_MAX_AUDIO_STORE_BYTES = 2 * 1024 * 1024  # Cap individual clip storage at 2 MB
+
+
+def save_voice_recording(
+    category: str = "general",
+    language: str = "ta",
+    stt_source: str = "browser",
+    transcript: str = "",
+    ai_reply: str = "",
+    audio_bytes: Optional[bytes] = None,
+    mime_type: str = "audio/wav",
+    shop_id: Optional[int] = None,
+) -> dict:
+    """Save an encrypted, shop-isolated & category-separated voice recording entry."""
+    sid = _active_shop_id(shop_id)
+    clean_cat = category if category in _ALLOWED_RECORDING_CATEGORIES else "general"
+    clean_transcript = sanitize_text(transcript, 2000)
+    clean_reply = sanitize_text(ai_reply, 2000)
+    enc_transcript = encrypt_text(clean_transcript) or ""
+    enc_reply = encrypt_text(clean_reply) or ""
+
+    store_bytes = audio_bytes if (audio_bytes and len(audio_bytes) <= _MAX_AUDIO_STORE_BYTES) else b""
+    enc_audio = encrypt_bytes(store_bytes) if store_bytes else ""
+    size_bytes = len(store_bytes)
+
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            """INSERT INTO voice_recordings
+               (shop_id, category, language, stt_source, transcript_enc, ai_reply_enc, audio_enc, mime_type, size_bytes)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (sid, clean_cat, str(language or "ta")[:10], str(stt_source or "browser")[:40], enc_transcript, enc_reply, enc_audio, str(mime_type or "audio/wav")[:60], size_bytes),
+        )
+        conn.commit()
+        return {
+            "id": cur.lastrowid,
+            "category": clean_cat,
+            "language": language,
+            "stt_source": stt_source,
+            "transcript": clean_transcript,
+            "ai_reply": clean_reply,
+            "has_audio": bool(store_bytes),
+            "size_bytes": size_bytes,
+        }
+    finally:
+        conn.close()
+
+
+def get_voice_recordings(
+    category: Optional[str] = None,
+    limit: int = 80,
+    shop_id: Optional[int] = None,
+) -> dict:
+    """List decrypted metadata of recordings separated by category strictly for the active shop."""
+    sid = _active_shop_id(shop_id)
+    conn = get_db()
+    try:
+        cat_rows = conn.execute(
+            "SELECT category, COUNT(*) AS cnt FROM voice_recordings WHERE shop_id = ? GROUP BY category",
+            (sid,),
+        ).fetchall()
+        counts = {r["category"]: int(r["cnt"]) for r in cat_rows}
+        counts["all"] = sum(counts.values())
+
+        if category and category != "all":
+            rows = conn.execute(
+                """SELECT id, shop_id, category, language, stt_source, transcript_enc, ai_reply_enc, mime_type, size_bytes, created_at
+                   FROM voice_recordings WHERE shop_id = ? AND category = ?
+                   ORDER BY id DESC LIMIT ?""",
+                (sid, category, int(limit)),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """SELECT id, shop_id, category, language, stt_source, transcript_enc, ai_reply_enc, mime_type, size_bytes, created_at
+                   FROM voice_recordings WHERE shop_id = ?
+                   ORDER BY id DESC LIMIT ?""",
+                (sid, int(limit)),
+            ).fetchall()
+
+        items = []
+        for r in rows:
+            items.append({
+                "id": r["id"],
+                "category": r["category"],
+                "language": r["language"],
+                "stt_source": r["stt_source"],
+                "transcript": decrypt_text(r.get("transcript_enc")) or "",
+                "ai_reply": decrypt_text(r.get("ai_reply_enc")) or "",
+                "mime_type": r.get("mime_type") or "audio/wav",
+                "has_audio": int(r.get("size_bytes") or 0) > 0,
+                "size_bytes": int(r.get("size_bytes") or 0),
+                "created_at": str(r.get("created_at") or ""),
+            })
+        return {"recordings": items, "counts": counts}
+    finally:
+        conn.close()
+
+
+def get_voice_recording_audio(recording_id: int, shop_id: Optional[int] = None) -> Optional[tuple[bytes, str]]:
+    """Decrypt and return raw audio bytes ONLY if owned by the active shop."""
+    sid = _active_shop_id(shop_id)
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT audio_enc, mime_type FROM voice_recordings WHERE id = ? AND shop_id = ?",
+            (int(recording_id), sid),
+        ).fetchone()
+        if not row or not row.get("audio_enc"):
+            return None
+        audio_bytes = decrypt_bytes(row["audio_enc"])
+        if not audio_bytes:
+            return None
+        return audio_bytes, row.get("mime_type") or "audio/wav"
+    finally:
+        conn.close()
+
+
+def delete_voice_recording(recording_id: int, shop_id: Optional[int] = None) -> bool:
+    """Delete a voice recording strictly scoped to active shop."""
+    sid = _active_shop_id(shop_id)
+    conn = get_db()
+    try:
+        cur = conn.execute("DELETE FROM voice_recordings WHERE id = ? AND shop_id = ?", (int(recording_id), sid))
+        conn.commit()
+        return cur.rowcount > 0
     finally:
         conn.close()

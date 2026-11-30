@@ -101,6 +101,25 @@ def decrypt_text(cipher: Optional[str]) -> Optional[str]:
         return ""
 
 
+def encrypt_bytes(data: Optional[bytes]) -> str:
+    """Encrypt raw binary audio/data with the shop's Fernet master key."""
+    if not data:
+        return ""
+    token = _FERNET.encrypt(base64.b64encode(data)).decode("ascii")
+    return f"encb:{token}"
+
+
+def decrypt_bytes(cipher: Optional[str]) -> bytes:
+    """Decrypt encb:-prefixed encrypted binary data safely."""
+    if not cipher or not str(cipher).startswith("encb:"):
+        return b""
+    try:
+        b64_bytes = _FERNET.decrypt(str(cipher)[5:].encode("ascii"))
+        return base64.b64decode(b64_bytes)
+    except (InvalidToken, ValueError):
+        return b""
+
+
 def _derive_passphrase_fernet(passphrase: str, salt: bytes) -> Fernet:
     dk = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, 200_000, dklen=32)
     return Fernet(base64.urlsafe_b64encode(dk))
@@ -182,8 +201,8 @@ def generate_recovery_code() -> str:
     return f"{secrets.randbelow(900000) + 100000}"
 
 
-def create_session_token(shop_id: int = 1, ttl_seconds: int = 86400 * 7) -> str:
-    """Issue a signed HMAC-SHA256 session token scoped to a specific shop_id."""
+def create_session_token(shop_id: int = 1, ttl_seconds: int = 86400 * 30) -> str:
+    """Issue a signed HMAC-SHA256 session token valid until explicit logout (30-day TTL)."""
     payload = {
         "shop_id": int(shop_id),
         "iat": int(time.time()),

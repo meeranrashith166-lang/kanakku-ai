@@ -297,7 +297,7 @@ function MessageBubble({ message, onSpeak, isSpeaking, onUndo }) {
   );
 }
 
-export default function ChatWindow({ language, businessType, shopName, upiId, onBusinessTypeChange }) {
+export default function ChatWindow({ language, businessType, shopName, upiId, onBusinessTypeChange, onVoiceNavigate }) {
   const [messages, setMessages] = useState([]);
   const [textInput, setTextInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -460,6 +460,11 @@ export default function ChatWindow({ language, businessType, shopName, upiId, on
         ]);
 
         speak(replyText, response.response_language || language);
+
+        const navTarget = response.navigation || (response.structured_data?.type === 'navigate' ? response.structured_data : null);
+        if (navTarget && onVoiceNavigate) {
+          setTimeout(() => onVoiceNavigate(navTarget), 650);
+        }
       } catch {
         if (cleanText) {
           try {

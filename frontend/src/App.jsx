@@ -12,9 +12,12 @@ import {
   HiSun,
   HiMoon,
   HiArrowDownTray,
-  HiLockClosed,
+  HiArrowRightOnRectangle,
   HiShieldCheck,
   HiDocumentArrowDown,
+  HiMicrophone,
+  HiStopCircle,
+  HiFolderOpen,
 } from 'react-icons/hi2';
 
 import ChatWindow from './components/ChatWindow';
@@ -23,16 +26,26 @@ import SalesLog from './components/SalesLog';
 import TailorOrders from './components/TailorOrders';
 import DealerTracker from './components/DealerTracker';
 import ExpenseTracker from './components/ExpenseTracker';
+import RecordingsVault from './components/RecordingsVault';
 import SimpleAuthLock from './components/SimpleAuthLock';
 import VaultSettingsModal from './components/VaultSettingsModal';
 import ReportExportModal from './components/ReportExportModal';
+import TranslationMode from './components/TranslationMode';
+import useVoiceRecognition from './hooks/useVoiceRecognition';
+import useTextToSpeech from './hooks/useTextToSpeech';
 import {
-  getProfile,
-  updateProfile,
+  exportReport,
   getAuthStatus,
+  getProfile,
   getSavedShopMeta,
   getSessionToken,
+  isGuestUnlocked,
+  performLogout,
+  processAudio,
+  processVoice,
+  setGuestUnlocked,
   setSessionToken,
+  updateProfile,
 } from './services/api';
 
 const LANGUAGES = [
@@ -51,8 +64,16 @@ const BUSINESS_MODES = [
   { id: 'general', label: 'General', taLabel: 'பொது', emoji: '🏪' },
 ];
 
+const ACTIVE_PAGE_KEY = 'kanakku_active_page';
+
 export default function App() {
-  const [activePage, setActivePage] = useState('chat');
+  const [activePage, setActivePage] = useState(() => {
+    try {
+      return localStorage.getItem(ACTIVE_PAGE_KEY) || 'chat';
+    } catch {
+      return 'chat';
+    }
+  });
   const [language, setLanguage] = useState('ta');
   const [businessType, setBusinessType] = useState('tailor');
   const [shopName, setShopName] = useState('கணக்கு AI கடை');
@@ -70,7 +91,10 @@ export default function App() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showVaultModal, setShowVaultModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showGlobalTranslator, setShowGlobalTranslator] = useState(false);
   const [forceRegisterMode, setForceRegisterMode] = useState(false);
+  const [voiceToast, setVoiceToast] = useState('');
+  const [globalVoiceBusy, setGlobalVoiceBusy] = useState(false);
   const [authState, setAuthState] = useState({
     checked: false,
     isRegistered: false,
@@ -79,6 +103,17 @@ export default function App() {
     multiShop: false,
     storageEngine: 'sqlite',
   });
+
+  const globalVoice = useVoiceRecognition(language);
+  const globalTts = useTextToSpeech();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_PAGE_KEY, activePage);
+    } catch {
+      // ignore
+    }
+  }, [activePage]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -115,15 +150,19 @@ export default function App() {
           setAuthState({
             checked: true,
             isRegistered: !!st.is_registered,
-            // Show main screen immediately on fresh unconfigured startup; lock only once a shop registers a PIN
-            isUnlocked: st.is_registered ? hasToken : true,
+            // Require explicit login before main page; stay logged in across restarts until explicit logout
+            isUnlocked: st.is_registered ? hasToken : (hasToken || isGuestUnlocked()),
             biometricEnabled: !!st.biometric_enabled,
             multiShop: !!st.multi_shop,
             storageEngine: st.storage_engine || 'sqlite',
           });
         })
         .catch(() => {
-          setAuthState((prev) => ({ ...prev, checked: true, isUnlocked: true }));
+          setAuthState((prev) => ({
+            ...prev,
+            checked: true,
+            isUnlocked: !!getSessionToken() || isGuestUnlocked(),
+          }));
         });
     };
     checkAuthAndProfile();
@@ -162,17 +201,25 @@ export default function App() {
     setAuthState((prev) => ({ ...prev, checked: true, isRegistered: true, isUnlocked: true }));
   };
 
-  const handleLockApp = () => {
+  const handleLogout = useCallback(() => {
     setForceRegisterMode(false);
-    setSessionToken('');
-    if (authState.isRegistered) {
-      setAuthState((prev) => ({ ...prev, isUnlocked: false }));
+    setShowVaultModal(false);
+    setShowReportModal(false);
+    setShowGlobalTranslator(false);
+    performLogout();
+    try {
+      localStorage.removeItem(ACTIVE_PAGE_KEY);
+    } catch {
+      // ignore
     }
-  };
+    setActivePage('chat');
+    setAuthState((prev) => ({ ...prev, isUnlocked: false }));
+  }, []);
 
   const handleSwitchShop = () => {
     setShowVaultModal(false);
     setSessionToken('');
+    setGuestUnlocked(false);
     setForceRegisterMode(true);
     setAuthState((prev) => ({ ...prev, isUnlocked: false }));
   };
@@ -198,6 +245,88 @@ export default function App() {
     updateProfile({ business_type: modeId }).catch(() => {});
   };
 
+  const handleVoiceNavigation = useCallback(
+    async (nav) => {
+      if (!nav?.target_page) return;
+      const target = nav.target_page;
+      if (target === 'logout') {
+        handleLogout();
+        return;
+      }
+      if (target === 'vault') {
+        setShowVaultModal(true);
+        return;
+      }
+      if (target === 'translator') {
+        setShowGlobalTranslator(true);
+        return;
+      }
+      if (target === 'export') {
+        if (nav.export_format) {
+          try {
+            const res = await exportReport({ format: nav.export_format });
+            const url = URL.createObjectURL(res.data);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `kanakku-report.${nav.export_format}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            setVoiceToast(`Downloaded ${nav.export_format.toUpperCase()} report!`);
+            setTimeout(() => setVoiceToast(''), 3500);
+            return;
+          } catch {
+            // fall through to modal
+          }
+        }
+        setShowReportModal(true);
+        return;
+      }
+      if (['chat', 'tailor', 'sales', 'dealers', 'expenses', 'dashboard', 'recordings'].includes(target)) {
+        if (target === 'tailor' && businessType !== 'tailor') {
+          handleSelectMode('tailor');
+        }
+        setActivePage(target);
+      }
+    },
+    [businessType, handleLogout]
+  );
+
+  const handleGlobalMicPress = useCallback(async () => {
+    if (globalVoiceBusy) return;
+    if (globalVoice.isListening) {
+      const liveText = globalVoice.transcript;
+      const audioBlob = await globalVoice.stopListening();
+      if (!liveText.trim() && (!audioBlob || audioBlob.size <= 512)) return;
+
+      setGlobalVoiceBusy(true);
+      try {
+        const res =
+          audioBlob && audioBlob.size > 512
+            ? await processAudio(audioBlob, language, businessType, liveText)
+            : await processVoice(liveText, language, businessType);
+        const reply = res?.response_text || res?.response || 'Done';
+        setVoiceToast(reply);
+        setTimeout(() => setVoiceToast(''), 4000);
+        globalTts.speak(reply, res?.response_language || language);
+        const navTarget = res?.navigation || (res?.structured_data?.type === 'navigate' ? res.structured_data : null);
+        if (navTarget) {
+          setTimeout(() => handleVoiceNavigation(navTarget), 500);
+        }
+      } catch {
+        setVoiceToast(language === 'ta' ? 'குரல் கட்டளை தோல்வி' : 'Could not process voice command.');
+        setTimeout(() => setVoiceToast(''), 3000);
+      } finally {
+        setGlobalVoiceBusy(false);
+      }
+    } else {
+      globalTts.stop();
+      globalVoice.resetTranscript();
+      await globalVoice.startListening();
+    }
+  }, [globalVoiceBusy, globalVoice, language, businessType, globalTts, handleVoiceNavigation]);
+
   const currentLang = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0];
   const currentMode = BUSINESS_MODES.find((m) => m.id === businessType) || BUSINESS_MODES[3];
 
@@ -209,6 +338,7 @@ export default function App() {
     { id: 'sales', label: language === 'ta' ? 'விற்பனை' : 'Sales', icon: HiShoppingCart },
     { id: 'dealers', label: language === 'ta' ? 'பாக்கி' : 'Dealers', icon: HiUsers },
     { id: 'expenses', label: language === 'ta' ? 'செலவு' : 'Expenses', icon: HiCurrencyRupee },
+    { id: 'recordings', label: language === 'ta' ? 'பதிவுகள்' : 'Logs', icon: HiFolderOpen },
     { id: 'dashboard', label: language === 'ta' ? 'கணக்கு' : 'Advisor', icon: HiChartBar },
   ];
 
@@ -222,6 +352,7 @@ export default function App() {
             shopName={shopName}
             upiId={upiId}
             onBusinessTypeChange={handleSelectMode}
+            onVoiceNavigate={handleVoiceNavigation}
             theme={theme}
           />
         );
@@ -239,6 +370,8 @@ export default function App() {
         return <DealerTracker language={language} />;
       case 'expenses':
         return <ExpenseTracker language={language} />;
+      case 'recordings':
+        return <RecordingsVault language={language} />;
       case 'dashboard':
         return <Dashboard language={language} theme={theme} />;
       default:
@@ -246,16 +379,19 @@ export default function App() {
           <ChatWindow
             language={language}
             businessType={businessType}
+            shopName={shopName}
+            upiId={upiId}
             onBusinessTypeChange={handleSelectMode}
+            onVoiceNavigate={handleVoiceNavigation}
             theme={theme}
           />
         );
     }
-  }, [activePage, language, businessType, theme]);
+  }, [activePage, language, businessType, shopName, upiId, handleVoiceNavigation, theme]);
 
   return (
     <div className="h-[100dvh] bg-slate-100 dark:bg-dark-950 flex justify-center overflow-hidden transition-colors duration-200">
-      {/* Simple PIN / Voice Onboarding & Lock Screen */}
+      {/* Persistent Auth Gate: stays on Main Page across reloads until explicit Logout */}
       {authState.checked && !authState.isUnlocked && (
         <SimpleAuthLock
           mode={forceRegisterMode ? 'register' : authState.isRegistered ? 'login' : 'register'}
@@ -267,14 +403,27 @@ export default function App() {
           initialBusinessType={businessType}
           biometricEnabled={authState.biometricEnabled}
           onSuccess={handleAuthSuccess}
-          onSkip={() => {
-            sessionStorage.setItem('kanakku_skip_reg', '1');
-            setAuthState((prev) => ({ ...prev, isUnlocked: true }));
-          }}
+          onSkip={
+            !authState.isRegistered
+              ? () => {
+                  setGuestUnlocked(true);
+                  setAuthState((prev) => ({ ...prev, isUnlocked: true }));
+                }
+              : null
+          }
         />
       )}
 
-      {/* Multi-Format Report Export Modal (accessible anytime) */}
+      {showGlobalTranslator && (
+        <TranslationMode
+          language={language}
+          shopName={shopName}
+          upiId={upiId}
+          onClose={() => setShowGlobalTranslator(false)}
+        />
+      )}
+
+      {/* Multi-Format Report Export Modal */}
       {showReportModal && (
         <ReportExportModal
           language={language}
@@ -339,8 +488,7 @@ export default function App() {
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5">
-            {/* Install App Button (shown when installable as mobile PWA) */}
+          <div className="flex items-center gap-1">
             {installPrompt && (
               <button
                 onClick={handleInstallApp}
@@ -352,61 +500,43 @@ export default function App() {
               </button>
             )}
 
-            {/* Multi-Format Report Download (PDF, Excel, CSV, HTML, Text, JSON) */}
+            {/* Report Export */}
             <button
               onClick={() => setShowReportModal(true)}
               title="Download Report (PDF, Excel, CSV, JSON, HTML, Text)"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-primary-600 dark:text-primary-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+              className="p-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-primary-600 dark:text-primary-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
             >
               <HiDocumentArrowDown className="w-4 h-4" />
             </button>
 
-            {/* Vault, Backup & Cloud Sync Settings */}
+            {/* Vault Settings */}
             <button
               onClick={() => setShowVaultModal(true)}
               title="Vault, Encrypted Backup & Recovery"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-600 dark:text-primary-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+              className="p-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-600 dark:text-primary-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
             >
               <HiShieldCheck className="w-4 h-4" />
             </button>
 
-            {/* Lock / Setup PIN */}
-            <button
-              onClick={() => {
-                if (authState.isRegistered) {
-                  handleLockApp();
-                } else {
-                  setAuthState((prev) => ({ ...prev, isUnlocked: false }));
-                }
-              }}
-              title={authState.isRegistered ? 'Lock Shop Vault' : 'Set 4-Digit PIN Lock'}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white/80 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
-            >
-              <HiLockClosed className="w-4 h-4" />
-            </button>
-
-            {/* Theme Toggle (Light / Dark) */}
+            {/* Theme Toggle */}
             <button
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-amber-500 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+              className="p-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-amber-500 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
             >
               {theme === 'dark' ? <HiSun className="w-4 h-4" /> : <HiMoon className="w-4 h-4 text-slate-700" />}
             </button>
 
-            {/* Business Type Selector */}
+            {/* Business Mode */}
             <div className="relative">
               <button
                 onClick={() => {
                   setShowModeDropdown(!showModeDropdown);
                   setShowLangDropdown(false);
                 }}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 transition-all text-xs"
+                className="flex items-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs"
               >
                 <span>{currentMode.emoji}</span>
-                <span className="text-slate-800 dark:text-white/85">
-                  {language === 'ta' ? currentMode.taLabel : currentMode.label}
-                </span>
                 <HiChevronDown className="w-3 h-3 text-slate-400 dark:text-white/40" />
               </button>
 
@@ -441,7 +571,7 @@ export default function App() {
                   setShowLangDropdown(!showLangDropdown);
                   setShowModeDropdown(false);
                 }}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 transition-all text-xs"
+                className="flex items-center gap-1 px-1.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs"
               >
                 <HiLanguage className="text-primary-600 dark:text-primary-400 w-3.5 h-3.5" />
                 <span className="text-slate-800 dark:text-white/90">{currentLang.label}</span>
@@ -467,15 +597,52 @@ export default function App() {
                 </>
               )}
             </div>
+
+            {/* Explicit Logout Button */}
+            <button
+              onClick={handleLogout}
+              title={language === 'ta' ? 'வெளியேறு (Logout)' : 'Log Out'}
+              className="p-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+            >
+              <HiArrowRightOnRectangle className="w-4 h-4" />
+            </button>
           </div>
         </header>
 
         {/* Main Content */}
         <main className="flex-1 overflow-hidden relative z-10">{renderPage()}</main>
 
+        {/* Global Floating Voice Command Button across ALL Non-Chat Pages */}
+        {authState.isUnlocked && activePage !== 'chat' && (
+          <div className="absolute bottom-20 right-4 z-40 flex flex-col items-end gap-2 pointer-events-none">
+            {(globalVoice.isListening || voiceToast) && (
+              <div className="max-w-[260px] bg-slate-900/95 text-white text-xs px-3 py-2 rounded-2xl shadow-xl border border-white/15 pointer-events-auto">
+                {globalVoice.isListening ? (globalVoice.transcript || 'Listening...') : voiceToast}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleGlobalMicPress}
+              disabled={globalVoiceBusy}
+              title={language === 'ta' ? 'குரலால் இயக்கவும் / பதிவு செய்யவும்' : 'Speak a command or record entry'}
+              className={`pointer-events-auto w-13 h-13 p-3.5 rounded-full shadow-2xl flex items-center justify-center transition-all ${
+                globalVoice.isListening
+                  ? 'bg-red-500 animate-pulse'
+                  : 'bg-gradient-to-br from-primary-500 to-primary-700 hover:scale-105'
+              }`}
+            >
+              {globalVoice.isListening ? (
+                <HiStopCircle className="w-6 h-6 text-white" />
+              ) : (
+                <HiMicrophone className="w-6 h-6 text-white" />
+              )}
+            </button>
+          </div>
+        )}
+
         {/* Easy Bottom Navigation */}
         <nav className="flex-shrink-0 bg-white/90 dark:bg-dark-900/90 backdrop-blur-xl border-t border-slate-200 dark:border-white/5 safe-bottom z-30">
-          <div className="flex items-center justify-around px-1 py-1.5">
+          <div className="flex items-center justify-around px-1 py-1.5 overflow-x-auto no-scrollbar">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activePage === item.id;
@@ -483,13 +650,13 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
-                  className={`flex flex-col items-center gap-0.5 py-1.5 px-2.5 rounded-xl transition-all ${
+                  className={`flex flex-col items-center gap-0.5 py-1.5 px-2 rounded-xl transition-all flex-shrink-0 ${
                     isActive
                       ? 'bg-primary-500/15 text-primary-700 dark:text-primary-400 font-semibold'
                       : 'text-slate-500 dark:text-white/45 hover:text-slate-800 dark:hover:text-white/75'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="w-4 h-4" />
                   <span className="text-[10px] leading-tight">{item.label}</span>
                 </button>
               );

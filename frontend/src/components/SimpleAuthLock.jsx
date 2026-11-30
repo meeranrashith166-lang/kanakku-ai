@@ -434,9 +434,9 @@ export default function SimpleAuthLock({
                 <button
                   type="button"
                   onClick={onSkip}
-                  className="text-xs text-slate-400 dark:text-white/40 hover:underline ml-auto"
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-semibold text-slate-700 dark:text-white/80 hover:bg-slate-200 dark:hover:bg-white/15 ml-auto"
                 >
-                  {isTa ? 'பின்னர் அமைக்கவும் (Skip)' : 'Skip setup for now'}
+                  {isTa ? 'பின்னர் பதிவு (Demo →)' : 'Continue Without PIN →'}
                 </button>
               )}
             </div>

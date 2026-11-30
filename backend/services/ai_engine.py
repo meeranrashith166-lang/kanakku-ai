@@ -55,6 +55,7 @@ A single spoken sentence MAY contain 1 or more actions! Return them in an `actio
 | `daily_summary` | Asks for today's sales, expenses, or profit | — |
 | `get_advice` | Asks how business is going, profit trends, what to stock/improve | — |
 | `business_setup` | User names their shop or sets business type (`tailor`/`kirana`/`tea_stall`/`general`) | `shop_name` (opt), `business_type` |
+| `navigate_page` | User asks to open/move to a screen, download a report, or log out | `target_page` (`chat`/`tailor`/`sales`/`dealers`/`expenses`/`dashboard`/`translator`/`export`/`recordings`/`vault`/`logout`), `export_format` (optional: `pdf`/`xlsx`/`csv`/`html`/`txt`/`json`) |
 | `undo_last` | User says undo / delete last entry ("கடைசி கணக்கை நீக்கு", "delete last") | — |
 | `correct_last` | User corrects the previous amount ("தப்பு, 80 இல்ல 180", "wrong, make it 180") | `new_amount` |
 | `general_chat` | Greeting, unclear noise, or general question | — |
@@ -155,8 +156,90 @@ def _clean_json_text(raw: str) -> str:
     return raw.strip()
 
 
+def _match_voice_navigation(text: str, language: str) -> Optional[dict]:
+    """Recognize explicit voice commands to navigate pages, open reports/vault, or log out."""
+    lower = (text or "").lower().strip()
+    if not lower:
+        return None
+    # Guard against mistaking transactional sentences (with amounts) for pure navigation
+    has_digits = bool(re.search(r"\d", lower))
+    nav_triggers = (
+        "open ", "go to", "show ", "move to", "switch to", "page", "tab", "screen",
+        "download", "export", "report", "pdf", "excel", "xlsx", "csv", "log out", "logout",
+        "recordings", "voice log", "audio log", "translator", "translate mode", "vault", "backup",
+        "பக்கம்", "திற", "காட்டு", "போ", "டவுன்லோட்", "அறிக்கை", "பதிவுகள்", "மொழிபெயர்ப்பு", "லாக் அவுட்",
+        "खोलो", "दिखाओ", "पेज", "रिपोर्ट", "डाउनलोड",
+    )
+    if not any(t in lower for t in nav_triggers):
+        return None
+    if has_digits and not any(w in lower for w in ("report", "export", "download", "pdf", "excel", "xlsx", "csv")):
+        return None
+
+    target_page = None
+    export_format = None
+    if any(w in lower for w in ("log out", "logout", "sign out", "லாக் அவுட்", "வெளியேறு")):
+        target_page = "logout"
+    elif any(w in lower for w in ("pdf", "excel", "xlsx", "csv", "export", "download", "report", "அறிக்கை", "டவுன்லோட்", "रिपोर्ट")):
+        target_page = "export"
+        for fmt in ("pdf", "xlsx", "excel", "csv", "html", "txt", "json"):
+            if fmt in lower:
+                export_format = "xlsx" if fmt == "excel" else fmt
+                break
+    elif any(w in lower for w in ("recording", "recordings", "voice log", "audio log", "பதிவுகள்", "ஆடியோ")):
+        target_page = "recordings"
+    elif any(w in lower for w in ("translator", "translate", "tourist", "மொழிபெயர்ப்பு", "சுற்றுலா")):
+        target_page = "translator"
+    elif any(w in lower for w in ("vault", "backup", "restore", "pin", "பாதுகாப்பு", "காப்பு")):
+        target_page = "vault"
+    elif any(w in lower for w in ("tailor", "measurement", "stitch", "தையல்", "அளவு", "सिलाई")):
+        target_page = "tailor"
+    elif any(w in lower for w in ("sale", "sales", "billing", "விற்பனை", "बिक्री")):
+        target_page = "sales"
+    elif any(w in lower for w in ("dealer", "dealers", "baaqi", "supplier", "பாக்கி", "வியாபாரி")):
+        target_page = "dealers"
+    elif any(w in lower for w in ("expense", "expenses", "spend", "செலவு", "खर्च")):
+        target_page = "expenses"
+    elif any(w in lower for w in ("dashboard", "advisor", "chart", "analytics", "profit", "கணக்கு", "ஆலோசகர்")):
+        target_page = "dashboard"
+    elif any(w in lower for w in ("chat", "home", "main", "முகப்பு", "பேசு")):
+        target_page = "chat"
+
+    if not target_page:
+        return None
+
+    labels = {
+        "chat": ("முகப்பு பக்கத்திற்குச் செல்கிறேன்.", "Opening main chat screen."),
+        "tailor": ("தையல் அளவுகள் பக்கத்திற்குச் செல்கிறேன்.", "Opening Tailor Orders page."),
+        "sales": ("விற்பனை பக்கத்திற்குச் செல்கிறேன்.", "Opening Sales page."),
+        "dealers": ("வியாபாரி பாக்கி பக்கத்திற்குச் செல்கிறேன்.", "Opening Dealers page."),
+        "expenses": ("செலவுகள் பக்கத்திற்குச் செல்கிறேன்.", "Opening Expenses page."),
+        "dashboard": ("கணக்கு & ஆலோசகர் பக்கத்திற்குச் செல்கிறேன்.", "Opening Dashboard & Advisor."),
+        "recordings": ("பாதுகாக்கப்பட்ட குரல் பதிவுகள் பக்கத்தைத் திறக்கிறேன்.", "Opening Voice Recordings Vault."),
+        "translator": ("இருவழி மொழிபெயர்ப்புத் திரையைத் திறக்கிறேன்.", "Opening Tourist Translator."),
+        "export": ("அறிக்கை பதிவிறக்கம் திறக்கிறேன்.", "Opening Business Report Export."),
+        "vault": ("பாதுகாப்பு & காப்புப் பிரதி அமைப்பைத் திறக்கிறேன்.", "Opening Vault & Backup settings."),
+        "logout": ("பாதுகாப்பாக வெளியேறுகிறேன்.", "Logging you out safely."),
+    }
+    ta_msg, en_msg = labels.get(target_page, ("பக்கம் திறக்கிறேன்.", f"Opening {target_page}."))
+    entities = {"target_page": target_page}
+    if export_format:
+        entities["export_format"] = export_format
+    return {
+        "actions": [{"intent": "navigate_page", "entities": entities}],
+        "missing_slots": [],
+        "needs_confirmation": False,
+        "is_noisy_or_unclear": False,
+        "response_text": ta_msg if language == "ta" else en_msg,
+        "response_language": language,
+        "model_used": "voice_nav",
+    }
+
+
 def _fallback_parse(text: str, language: str) -> dict:
     """Unlimited offline rule-based fallback when all cloud models are exhausted."""
+    nav = _match_voice_navigation(text, language)
+    if nav:
+        return nav
     lower = text.lower()
     nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", text)]
     amount = nums[-1] if nums else 0
@@ -257,6 +340,9 @@ async def process_voice_input(
     pending_slot_context: Optional[dict] = None,
 ) -> dict:
     """Process voice input across the Gemini model cascade with automatic failover."""
+    nav_shortcut = _match_voice_navigation(text, language)
+    if nav_shortcut:
+        return nav_shortcut
     language_name = SUPPORTED_LANGUAGES.get(language, "Tamil")
     today_iso = date.today().isoformat()
     weekday_name = date.today().strftime("%A")

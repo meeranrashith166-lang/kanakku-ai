@@ -350,7 +350,32 @@ async def _execute_single_action(intent: str, entities: dict, language: str) -> 
                 "amount": updated["amount"],
             }
 
+    if intent == "navigate_page":
+        target_page = str(entities.get("target_page") or "chat").lower()
+        export_format = entities.get("export_format")
+        nav_obj = {"target_page": target_page}
+        if export_format:
+            nav_obj["export_format"] = str(export_format).lower()
+        card = {"type": "navigate", **nav_obj}
+        return {"action": "navigate", **nav_obj}, card
+
     return None, None
+
+
+def _intent_to_recording_category(intent: str) -> str:
+    if intent in ("record_sale", "correct_last"):
+        return "sales"
+    if intent in ("tailor_order", "tailor_recall"):
+        return "tailor"
+    if intent in ("dealer_credit", "dealer_payment", "check_balance"):
+        return "dealers"
+    if intent == "record_expense":
+        return "expenses"
+    if intent in ("daily_summary", "get_advice"):
+        return "summary"
+    if intent == "navigate_page":
+        return "navigation"
+    return "general"
 
 
 async def _run_voice_pipeline(
@@ -440,6 +465,8 @@ async def _run_voice_pipeline(
         metadata=primary_card,
     )
 
+    nav_card = next((c for c in structured_cards if c.get("type") == "navigate"), None)
+
     return {
         "transcribed_text": text,
         "intent": primary_intent,
@@ -454,6 +481,7 @@ async def _run_voice_pipeline(
         "response_language": response_language,
         "structured_data": primary_card,
         "structured_cards": structured_cards,
+        "navigation": nav_card,
         "action_result": action_results[0] if len(action_results) == 1 else (action_results or None),
         "business_type": db.get_business_profile().get("business_type", active_business_type),
         "model_used": ai_result.get("model_used"),
@@ -535,6 +563,22 @@ async def process_audio(
         business_type=business_type,
     )
     result["stt_source"] = stt_source
+
+    # Save encrypted, shop-isolated & category-separated voice recording cleanly
+    try:
+        saved_rec = db.save_voice_recording(
+            category=_intent_to_recording_category(result.get("intent", "general")),
+            language=language,
+            stt_source=stt_source,
+            transcript=transcribed_text,
+            ai_reply=result.get("response_text", ""),
+            audio_bytes=audio_bytes,
+            mime_type=mime,
+        )
+        result["recording_id"] = saved_rec.get("id")
+    except Exception as exc:
+        print(f"[Recordings] Save warning: {exc}")
+
     return result
 
 
@@ -565,6 +609,8 @@ async def tourist_translate_audio(
     """
     audio_bytes = await audio.read() if audio else None
     mime = (audio.content_type if audio else None) or "audio/webm"
+    if audio_bytes:
+        validate_upload_bytes(audio_bytes, mime, ("audio/", "video/webm", "application/octet-stream"))
 
     transcribed = (text or "").strip()
     stt_source = "text"
@@ -597,6 +643,21 @@ async def tourist_translate_audio(
         target_lang=target_language,
     )
     result["stt_source"] = stt_source
+
+    if audio_bytes and len(audio_bytes) >= 512:
+        try:
+            db.save_voice_recording(
+                category="translator",
+                language=result.get("detected_language") or source_language,
+                stt_source=stt_source,
+                transcript=result.get("original_text") or transcribed,
+                ai_reply=result.get("translated_text") or "",
+                audio_bytes=audio_bytes,
+                mime_type=mime,
+            )
+        except Exception as exc:
+            print(f"[Recordings] Translator save warning: {exc}")
+
     return result
 
 

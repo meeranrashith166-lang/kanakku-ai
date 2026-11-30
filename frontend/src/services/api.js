@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 const SESSION_TOKEN_KEY = 'kanakku_session_token';
+const GUEST_DEMO_KEY = 'kanakku_guest_unlocked';
 const SHOP_META_KEY = 'kanakku_shop_meta';
 const CUSTOM_API_URL_KEY = 'kanakku_api_url';
 
@@ -67,7 +68,7 @@ export const setSavedShopMeta = (meta) => {
 
 export const getSessionToken = () => {
   try {
-    return sessionStorage.getItem(SESSION_TOKEN_KEY) || '';
+    return localStorage.getItem(SESSION_TOKEN_KEY) || '';
   } catch {
     return '';
   }
@@ -76,13 +77,39 @@ export const getSessionToken = () => {
 export const setSessionToken = (token) => {
   try {
     if (token) {
-      sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+      localStorage.setItem(SESSION_TOKEN_KEY, token);
+      localStorage.removeItem(GUEST_DEMO_KEY);
     } else {
-      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      localStorage.removeItem(SESSION_TOKEN_KEY);
     }
   } catch {
     // ignore
   }
+};
+
+export const isGuestUnlocked = () => {
+  try {
+    return localStorage.getItem(GUEST_DEMO_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const setGuestUnlocked = (val) => {
+  try {
+    if (val) {
+      localStorage.setItem(GUEST_DEMO_KEY, '1');
+    } else {
+      localStorage.removeItem(GUEST_DEMO_KEY);
+    }
+  } catch {
+    // ignore
+  }
+};
+
+export const performLogout = () => {
+  setSessionToken('');
+  setGuestUnlocked(false);
 };
 
 const API = axios.create({
@@ -322,5 +349,16 @@ export const getChatHistory = () =>
 
 export const clearChatHistory = () =>
   API.delete('/chat/history').then((r) => r.data);
+
+export const getRecordings = (category = 'all', limit = 80) =>
+  API.get('/recordings', {
+    params: { ...(category && category !== 'all' ? { category } : {}), limit },
+  }).then((r) => r.data);
+
+export const getRecordingAudioBlob = (recordingId) =>
+  API.get(`/recordings/${recordingId}/audio`, { responseType: 'blob' }).then((r) => r.data);
+
+export const deleteRecording = (recordingId) =>
+  API.delete(`/recordings/${recordingId}`).then((r) => r.data);
 
 export default API;
