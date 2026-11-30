@@ -204,7 +204,7 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 960 540] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
 endobj
 10 0 obj
-<< /Length 6468 >>
+<< /Length 6557 >>
 stream
 0.973 0.980 0.988 rg 0.0 0.0 960.0 540.0 re f
 0.063 0.725 0.506 rg 0.0 533.0 960.0 7.0 re f
@@ -220,16 +220,17 @@ stream
 0.890 0.910 0.940 rg 42.0 250.0 280.0 172.0 re f
 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 0.90 w 40.0 252.0 280.0 172.0 re B
 0.020 0.588 0.412 rg 40.0 420.0 280.0 4.0 re f
-0.059 0.090 0.165 rg BT /F2 11.0 Tf 54.0 398.0 Td (01. Voice AI & 9 Languages) Tj ET
+0.059 0.090 0.165 rg BT /F2 11.0 Tf 54.0 398.0 Td (01. Voice AI & English-Default Setup) Tj ET
 0.945 0.961 0.976 RG 1.00 w 54.0 388.0 m 306.0 388.0 l S
 0.020 0.588 0.412 rg 54.0 372.5 4.5 4.5 re f
-0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 370.0 Td (Tamil, Hindi, Telugu, Kannada,) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 357.5 Td (Malayalam, English, Bengali, Marathi,) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 345.0 Td (Gujarati + Tanglish/Hinglish.) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 370.0 Td (English default + Tamil, Hindi,) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 357.5 Td (Telugu, Kannada, Malayalam, Bengali,) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 345.0 Td (Marathi, Gujarati & Tanglish.) Tj ET
 0.020 0.588 0.412 rg 54.0 329.0 4.5 4.5 re f
-0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 326.5 Td (Multi-action parsing, targeted slot-) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 314.0 Td (filling, outlier checks, and voice) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 301.5 Td (Undo / Correct Last.) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 326.5 Td (Auto-speaking registration auto-) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 314.0 Td (advances fields \(Name -> Mobile -> UPI) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 301.5 Td (-> 4-Digit PIN\) with live recording) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.0 Tf 65.0 289.0 Td (bar.) Tj ET
 0.890 0.910 0.940 rg 342.0 250.0 280.0 172.0 re f
 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 0.90 w 340.0 252.0 280.0 172.0 re B
 0.020 0.588 0.412 rg 340.0 420.0 280.0 4.0 re f
@@ -371,7 +372,7 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 960 540] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 12 0 R >>
 endobj
 14 0 obj
-<< /Length 4958 >>
+<< /Length 5019 >>
 stream
 0.973 0.980 0.988 rg 0.0 0.0 960.0 540.0 re f
 0.063 0.725 0.506 rg 0.0 533.0 960.0 7.0 re f
@@ -387,16 +388,16 @@ stream
 0.890 0.910 0.940 rg 42.0 250.0 428.0 172.0 re f
 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 0.90 w 40.0 252.0 428.0 172.0 re B
 0.020 0.588 0.412 rg 40.0 420.0 428.0 4.0 re f
-0.059 0.090 0.165 rg BT /F2 11.5 Tf 56.0 398.0 Td (Persistent Auth & Recovery) Tj ET
+0.059 0.090 0.165 rg BT /F2 11.5 Tf 56.0 398.0 Td (Persistent Auth & Hands-Free Setup) Tj ET
 0.020 0.588 0.412 rg 56.0 376.5 4.5 4.5 re f
 0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 374.0 Td (4-6 digit PIN + 6-digit recovery code hashed via) Tj ET
 0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 361.2 Td (PBKDF2-HMAC-SHA256 \(200k iterations, salted\).) Tj ET
 0.020 0.588 0.412 rg 56.0 344.9 4.5 4.5 re f
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 342.4 Td (30-day HMAC-SHA256 tokens in localStorage stay unlocked) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 329.6 Td (across app closes until explicit Log Out.) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 342.4 Td (Voice mic works across Register, Login \('Speak PIN'\) &) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 329.6 Td (Forgot PIN with pulsing timer indicator.) Tj ET
 0.020 0.588 0.412 rg 56.0 313.3 4.5 4.5 re f
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 310.8 Td (Biometric prompt option + per-IP brute-force PIN lockout) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 298.0 Td (\(5 tries -> 60s lock\).) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 310.8 Td (30-day HMAC-SHA256 tokens stay unlocked across browser) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 67.0 298.0 Td (reloads/closes until explicit Log Out.) Tj ET
 0.890 0.910 0.940 rg 494.0 250.0 428.0 172.0 re f
 1.000 1.000 1.000 rg 0.886 0.910 0.941 RG 0.90 w 492.0 252.0 428.0 172.0 re B
 0.114 0.306 0.847 rg 492.0 420.0 428.0 4.0 re f
@@ -428,14 +429,14 @@ stream
 0.016 0.471 0.341 rg 492.0 230.0 428.0 4.0 re f
 0.059 0.090 0.165 rg BT /F2 11.5 Tf 508.0 208.0 Td (Verified Build & Test Results) Tj ET
 0.016 0.471 0.341 rg 508.0 186.5 4.5 4.5 re f
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 184.0 Td (PyCQA Bandit static scan \(bandit -r backend\): 0 issues) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 171.2 Td (identified.) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 184.0 Td (PyCQA Bandit static scan \(bandit -r backend\): 0 issues;) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 171.2 Td (npm run build & cap sync: passed.) Tj ET
 0.016 0.471 0.341 rg 508.0 154.9 4.5 4.5 re f
 0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 152.4 Td (E2E & IDOR suites \(verify_realworld.py +) Tj ET
 0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 139.6 Td (verify_voice_nav_recordings.py\): ALL PASSED.) Tj ET
 0.016 0.471 0.341 rg 508.0 123.3 4.5 4.5 re f
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 120.8 Td (Zero-key FastAPI boot test & npm run build + Live Render) Tj ET
-0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 108.0 Td (HTTPS checks: HTTP 200.) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 120.8 Td (Zero-key FastAPI boot \('key not set' UI + API\), Render) Tj ET
+0.118 0.161 0.231 rg BT /F1 9.1 Tf 519.0 108.0 Td (HTTPS \(200\) & 2m39s live demo verified.) Tj ET
 endstream
 endobj
 15 0 obj
@@ -589,18 +590,18 @@ xref
 0000008729 00000 n 
 0000014436 00000 n 
 0000014572 00000 n 
-0000021093 00000 n 
-0000021231 00000 n 
-0000026790 00000 n 
-0000026928 00000 n 
-0000031939 00000 n 
-0000032077 00000 n 
-0000037453 00000 n 
-0000037591 00000 n 
-0000041532 00000 n 
-0000041670 00000 n 
+0000021182 00000 n 
+0000021320 00000 n 
+0000026879 00000 n 
+0000027017 00000 n 
+0000032089 00000 n 
+0000032227 00000 n 
+0000037603 00000 n 
+0000037741 00000 n 
+0000041682 00000 n 
+0000041820 00000 n 
 trailer
 << /Size 21 /Root 20 0 R >>
 startxref
-41720
+41870
 %%EOF

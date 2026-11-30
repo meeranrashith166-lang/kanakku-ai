@@ -11,7 +11,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-2.0.0-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://kanakku-ai.onrender.com/docs)
 [![React PWA](https://img.shields.io/badge/React%2018-Vite%20PWA%20%2B%20Android-61DAFB?style=for-the-badge&logo=react&logoColor=black)](#%EF%B8%8F-tech-stack--architecture)
 
-[🚀 Live Demo](https://kanakku-ai.onrender.com) · [📦 GitHub Repo](https://github.com/meeranrashith166-lang/kanakku-ai) · [📄 Pitch Deck (PDF)](./Kanakku_AI_Pitch_Deck_Latest.pdf) · [🎬 3-Min Demo Video](https://www.youtube.com/watch?v=JOwael8EsE0) · [📚 API Docs](https://kanakku-ai.onrender.com/docs)
+[🚀 Live Demo](https://kanakku-ai.onrender.com) · [📦 GitHub Repo](https://github.com/meeranrashith166-lang/kanakku-ai) · [📄 Pitch Deck (PDF)](./Kanakku_AI_Pitch_Deck.pdf) · [🎬 3-Min Demo Video](https://www.youtube.com/watch?v=JOwael8EsE0) · [📚 API Docs](https://kanakku-ai.onrender.com/docs)
 
 </div>
 
@@ -24,7 +24,7 @@
 | **GitHub Repository (Public)** | https://github.com/meeranrashith166-lang/kanakku-ai | Full source, Dockerfile, `docker-compose.yml`, `.env.example` |
 | **Live Web App** | https://kanakku-ai.onrender.com | Hosted on Render + Neon PostgreSQL over HTTPS |
 | **One-Command Docker Start** | `docker compose up --build` | Opens app directly at **`http://localhost:8000`** |
-| **Pitch Deck (PDF)** | [Kanakku_AI_Pitch_Deck_Latest.pdf](./Kanakku_AI_Pitch_Deck_Latest.pdf) | Problem/solution, TAM, AI dependency fallbacks & GTM plan |
+| **Pitch Deck (PDF)** | [Kanakku_AI_Pitch_Deck.pdf](./Kanakku_AI_Pitch_Deck.pdf) | Problem/solution, TAM, AI dependency fallbacks & GTM plan |
 | **Demo Video (YouTube, ≤ 3 min)** | [Watch Demo Video](https://www.youtube.com/watch?v=JOwael8EsE0) | Walkthrough of live voice bookkeeping, recordings vault, translator & exports |
 | **API Health & Key Status** | `http://localhost:8000/health` · `http://localhost:8000/api/info` | Works without `.env`; reports `"key not set"` cleanly if AI keys omitted |
 
@@ -152,7 +152,7 @@ kanakku-ai/
 ├── docker-compose.yml              # Single-command `docker compose up` on port 8000
 ├── render.yaml                     # Render Blueprint deployment config
 ├── requirements.txt                # FastAPI, Cryptography, Edge-TTS, Psycopg, Google GenAI
-├── Kanakku_AI_Pitch_Deck_Latest.pdf       # Competition Pitch Deck (Problem, Market, Dependencies, Launch Plan)
+├── Kanakku_AI_Pitch_Deck.pdf       # Competition Pitch Deck (Problem, Market, Dependencies, Launch Plan)
 ├── backend/
 │   ├── main.py                     # FastAPI entry point, OWASP security headers, CORS, rate limiting & SPA serving
 │   ├── config.py                   # Env config, key checks, 9-model Gemini cascade & 9 supported languages
