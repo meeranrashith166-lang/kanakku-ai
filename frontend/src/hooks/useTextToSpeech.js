@@ -86,33 +86,35 @@ export default function useTextToSpeech() {
       }
 
       try {
-        const headers = { 'Content-Type': 'application/json' };
         const token = getSessionToken();
-        if (token) headers['X-Session-Token'] = token;
+        if (token) {
+          const res = await fetch(`${getApiBaseUrl()}/voice/tts`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Session-Token': token,
+            },
+            body: JSON.stringify({ text: cleanText, language }),
+          });
 
-        const res = await fetch(`${getApiBaseUrl()}/voice/tts`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ text: cleanText, language }),
-        });
-
-        if (res.status === 200) {
-          const blob = await res.blob();
-          if (blob.size > 200) {
-            const url = URL.createObjectURL(blob);
-            audioUrlRef.current = url;
-            const audio = new Audio(url);
-            audioRef.current = audio;
-            audio.onended = () => {
-              stop();
-              if (onEnded) onEnded();
-            };
-            audio.onerror = () => {
-              stop();
-              fallbackBrowserSpeak(cleanText, language, onEnded);
-            };
-            await audio.play();
-            return;
+          if (res.status === 200) {
+            const blob = await res.blob();
+            if (blob.size > 200) {
+              const url = URL.createObjectURL(blob);
+              audioUrlRef.current = url;
+              const audio = new Audio(url);
+              audioRef.current = audio;
+              audio.onended = () => {
+                stop();
+                if (onEnded) onEnded();
+              };
+              audio.onerror = () => {
+                stop();
+                fallbackBrowserSpeak(cleanText, language, onEnded);
+              };
+              await audio.play();
+              return;
+            }
           }
         }
       } catch {

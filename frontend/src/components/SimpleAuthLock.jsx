@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   HiLockClosed,
   HiShieldCheck,
@@ -104,6 +104,14 @@ export default function SimpleAuthLock({
   const [loading, setLoading] = useState(false);
   const [voiceTarget, setVoiceTarget] = useState(null);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const manualMicAttemptRef = useRef(false);
+  const stepRef = useRef(step);
+  const modeRef = useRef(activeMode);
+
+  useEffect(() => {
+    stepRef.current = step;
+    modeRef.current = activeMode;
+  }, [step, activeMode]);
 
   const {
     isListening,
@@ -130,21 +138,26 @@ export default function SimpleAuthLock({
 
   useEffect(() => {
     if (!micError) return;
-    if (micError === 'not-allowed') {
-      setError(
-        isTa
-          ? 'மைக் அனுமதி மறுக்கப்பட்டது. பிரவுசர் மேல் பூட்டு (🔒) ஐகானில் Microphone Allow செய்யவும்.'
-          : 'Microphone blocked. Click the lock (🔒) icon in your browser bar and allow Microphone.'
-      );
-    } else if (micError === 'mic_unsupported') {
-      setError(
-        isTa
-          ? 'இந்த பிரவுசரில் மைக் ஆதரவு இல்லை. Chrome-ல் திறக்கவும்.'
-          : 'Microphone capture is not supported in this browser. Please open in Chrome.'
-      );
-    } else {
-      setError(isTa ? `மைக் பிழை: ${micError}` : `Microphone error: ${micError}`);
+    // Only surface a blocking error banner if the user explicitly tapped a mic button;
+    // silent auto-mic attempts before a user gesture in strict browsers stay unobtrusive.
+    if (manualMicAttemptRef.current) {
+      if (micError === 'not-allowed') {
+        setError(
+          isTa
+            ? 'மைக் அனுமதி மறுக்கப்பட்டது. பிரவுசர் மேல் பூட்டு (🔒) ஐகானில் Microphone Allow செய்யவும்.'
+            : 'Microphone blocked. Click the lock (🔒) icon in your browser bar and allow Microphone.'
+        );
+      } else if (micError === 'mic_unsupported') {
+        setError(
+          isTa
+            ? 'இந்த பிரவுசரில் மைக் ஆதரவு இல்லை. Chrome-ல் திறக்கவும்.'
+            : 'Microphone capture is not supported in this browser. Please open in Chrome.'
+        );
+      } else {
+        setError(isTa ? `மைக் பிழை: ${micError}` : `Microphone error: ${micError}`);
+      }
     }
+    manualMicAttemptRef.current = false;
     setVoiceTarget(null);
   }, [micError, isTa]);
 
@@ -155,10 +168,45 @@ export default function SimpleAuthLock({
     setError('');
   }, [initialMode]);
 
+  const startAutoMic = useCallback(
+    async (target) => {
+      manualMicAttemptRef.current = false;
+      resetTranscript();
+      setVoiceTarget(target);
+      await startListening();
+    },
+    [resetTranscript, startListening]
+  );
+
+  // Immediately speak welcome guidance & attempt auto-mic when registration page opens
+  useEffect(() => {
+    if (initialMode !== 'register') return;
+    let cancelled = false;
+    const welcomeText = 'வணக்கம்! உங்கள் மொழியைத் தேர்வு செய்யுங்கள். Welcome, choose your language to register.';
+
+    const kickoff = () => {
+      if (cancelled || modeRef.current !== 'register' || stepRef.current !== 1) return;
+      speak(welcomeText, selectedLang, () => {
+        if (!cancelled && modeRef.current === 'register' && stepRef.current === 1) {
+          startAutoMic('language');
+        }
+      });
+    };
+
+    const timer = setTimeout(kickoff, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // Run once on initial registration mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialMode]);
+
   const handleToggleMic = useCallback(
     async (target) => {
       stop(); // Stop any voice guide TTS before starting microphone
       setError('');
+      manualMicAttemptRef.current = true;
       if (isListening && voiceTarget === target) {
         await stopListening();
         setVoiceTarget(null);
@@ -174,13 +222,21 @@ export default function SimpleAuthLock({
     [isListening, voiceTarget, stop, stopListening, resetTranscript, startListening]
   );
 
-  const handlePickLanguage = (langObj) => {
-    setSelectedLang(langObj.code);
-    if (onLanguageChange) onLanguageChange(langObj.code);
-    stop();
-    speak(langObj.greet, langObj.code);
-    setStep(2);
-  };
+  const handlePickLanguage = useCallback(
+    (langObj) => {
+      setSelectedLang(langObj.code);
+      if (onLanguageChange) onLanguageChange(langObj.code);
+      stop();
+      setStep(2);
+      // Speak instruction immediately in the selected language, then auto-open mic for name/shop recording!
+      speak(langObj.greet, langObj.code, () => {
+        if (modeRef.current === 'register' && stepRef.current === 2) {
+          startAutoMic('name');
+        }
+      });
+    },
+    [onLanguageChange, stop, speak, startAutoMic]
+  );
 
   const handleDetailsNext = () => {
     const cleanMobile = mobileNumber.replace(/\D/g, '');
@@ -189,11 +245,28 @@ export default function SimpleAuthLock({
       return;
     }
     setError('');
+    if (isListening) {
+      stopListening();
+      setVoiceTarget(null);
+    }
     setStep(3);
+    speak(
+      isTa ? 'இப்போது 4 எண் PIN அமைக்கவும். பேசியும் சொல்லலாம்.' : 'Now set a 4-digit PIN. You can tap or speak it.',
+      selectedLang,
+      () => {
+        if (modeRef.current === 'register' && stepRef.current === 3) {
+          startAutoMic('pin_entry');
+        }
+      }
+    );
   };
 
   const handleDigit = (d) => {
     if (pin.length >= 4 || loading) return;
+    if (isListening) {
+      stopListening();
+      setVoiceTarget(null);
+    }
     setError('');
     const next = pin + d;
     setPin(next);
@@ -266,9 +339,46 @@ export default function SimpleAuthLock({
     const clean = transcript.trim();
     if (!clean) return;
 
+    if (voiceTarget === 'language') {
+      const lower = clean.toLowerCase();
+      const langKeywords = {
+        ta: ['tamil', 'தமிழ்', 'thamizh', 'tamizh'],
+        hi: ['hindi', 'हिन्दी', 'हिंदी', 'hindhi'],
+        en: ['english', 'ஆங்கிலம்', 'inglish'],
+        te: ['telugu', 'తెలుగు', 'தெலுங்கு'],
+        kn: ['kannada', 'ಕನ್ನಡ', 'கன்னடம்'],
+        ml: ['malayalam', 'മലയാളം', 'மலையாளம்'],
+      };
+      const matchedCode = Object.keys(langKeywords).find((code) =>
+        langKeywords[code].some((kw) => lower.includes(kw))
+      );
+      if (matchedCode) {
+        const langObj = LANGUAGES.find((l) => l.code === matchedCode);
+        if (langObj) {
+          stopListening().then(() => {
+            setVoiceTarget(null);
+            handlePickLanguage(langObj);
+          });
+        }
+      }
+      return;
+    }
+
     if (voiceTarget === 'name') {
-      setOwnerName(clean);
-      setShopName(clean);
+      // Allow speaking both name and mobile in one sentence e.g. "Murugan Tailors 9876543210"
+      const phoneMatch = clean.match(/(\+?\d[\d\s-]{8,14}\d)/);
+      if (phoneMatch) {
+        const phoneDigits = phoneMatch[1].replace(/\D/g, '').slice(0, 15);
+        const namePart = clean.replace(phoneMatch[1], '').trim();
+        if (namePart) {
+          setOwnerName(namePart);
+          setShopName(namePart);
+        }
+        if (phoneDigits.length >= 10) setMobileNumber(phoneDigits);
+      } else {
+        setOwnerName(clean);
+        setShopName(clean);
+      }
     } else if (voiceTarget === 'mobile' || voiceTarget === 'login_mobile' || voiceTarget === 'forgot_mobile') {
       const digits = extractSpokenDigits(clean).slice(0, 15);
       if (digits) setMobileNumber(digits);
@@ -294,7 +404,7 @@ export default function SimpleAuthLock({
         }
       }
     }
-  }, [transcript, voiceTarget, loading, stopListening, submitPin]);
+  }, [transcript, voiceTarget, loading, stopListening, submitPin, handlePickLanguage]);
 
   const handleResetPin = async (e) => {
     e.preventDefault();
@@ -584,11 +694,32 @@ export default function SimpleAuthLock({
         {/* STEP 1: Language Selection First */}
         {activeMode === 'register' && step === 1 && (
           <div className="space-y-3">
-            <div className="text-center space-y-1">
+            <div className="text-center space-y-1.5">
               <HiLanguage className="w-7 h-7 text-primary-500 mx-auto" />
               <p className="text-sm font-semibold text-slate-800 dark:text-white">
                 மொழியைத் தேர்ந்தெடுக்கவும் / Select Language
               </p>
+              <button
+                type="button"
+                onClick={() => handleToggleMic('language')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-white transition-all ${
+                  isListening && voiceTarget === 'language'
+                    ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                    : 'bg-primary-600 hover:bg-primary-500'
+                }`}
+              >
+                {isListening && voiceTarget === 'language' ? (
+                  <>
+                    <HiStopCircle className="w-4 h-4" />
+                    <span>{isTa ? 'மொழி சொல்லுங்கள்...' : 'Listening for Language...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <HiMicrophone className="w-4 h-4" />
+                    <span>{isTa ? 'பேசி பதிவு தொடங்க' : 'Speak to Start Setup'}</span>
+                  </>
+                )}
+              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
