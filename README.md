@@ -11,7 +11,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-2.0.0-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://kanakku-ai.onrender.com/docs)
 [![React PWA](https://img.shields.io/badge/React%2018-Vite%20PWA%20%2B%20Android-61DAFB?style=for-the-badge&logo=react&logoColor=black)](#%EF%B8%8F-tech-stack--architecture)
 
-[🚀 Live Demo](https://kanakku-ai.onrender.com) · [📦 GitHub Repo](https://github.com/meeranrashith166-lang/kanakku-ai) · [📄 Pitch Deck (PDF)](./Kanakku_AI_Pitch_Deck.pdf) · [🎬 3-Min Demo Video](https://youtu.be/REPLACE_WITH_YOUR_DEMO_VIDEO_ID) · [📚 API Docs](https://kanakku-ai.onrender.com/docs)
+[🚀 Live Demo](https://kanakku-ai.onrender.com) · [📦 GitHub Repo](https://github.com/meeranrashith166-lang/kanakku-ai) · [📄 Pitch Deck (PDF)](./Kanakku_AI_Pitch_Deck_Latest.pdf) · [🎬 3-Min Demo Video](https://youtu.be/REPLACE_WITH_YOUR_DEMO_VIDEO_ID) · [📚 API Docs](https://kanakku-ai.onrender.com/docs)
 
 </div>
 
@@ -24,7 +24,7 @@
 | **GitHub Repository (Public)** | https://github.com/meeranrashith166-lang/kanakku-ai | Full source, Dockerfile, `docker-compose.yml`, `.env.example` |
 | **Live Web App** | https://kanakku-ai.onrender.com | Hosted on Render + Neon PostgreSQL over HTTPS |
 | **One-Command Docker Start** | `docker compose up --build` | Opens app directly at **`http://localhost:8000`** |
-| **Pitch Deck (PDF)** | [Kanakku_AI_Pitch_Deck.pdf](./Kanakku_AI_Pitch_Deck.pdf) | Problem/solution, TAM, AI dependency fallbacks & GTM plan |
+| **Pitch Deck (PDF)** | [Kanakku_AI_Pitch_Deck_Latest.pdf](./Kanakku_AI_Pitch_Deck_Latest.pdf) | Problem/solution, TAM, AI dependency fallbacks & GTM plan |
 | **Demo Video (YouTube, ≤ 3 min)** | *[Insert YouTube Unlisted/Public URL before final form submit]* | Walkthrough of live voice bookkeeping, recordings vault, translator & exports |
 | **API Health & Key Status** | `http://localhost:8000/health` · `http://localhost:8000/api/info` | Works without `.env`; reports `"key not set"` cleanly if AI keys omitted |
 
@@ -32,16 +32,19 @@
 
 ## ✨ Complete Features
 
-### 1. 🎙️ Voice-First AI Ledger & Multi-Language Understanding
-- **9 Languages & Regional Dialects:** Tamil (`ta`), Hindi (`hi`), Telugu (`te`), Kannada (`kn`), Malayalam (`ml`), English (`en`), Bengali (`bn`), Marathi (`mr`), and Gujarati (`gu`), plus natural Tanglish/Hinglish mixing.
+### 1. 🎙️ Voice-First AI Ledger, Auto-Guided Setup & English Default
+- **English Default + 9 Regional Languages:** Defaults cleanly to **English (`en`)** on fresh launch while supporting **Tamil (`ta`), Hindi (`hi`), Telugu (`te`), Kannada (`kn`), Malayalam (`ml`), Bengali (`bn`), Marathi (`mr`), Gujarati (`gu`)**, and natural Tanglish/Hinglish mixing.
+- **Hands-Free Voice Registration & Login ([SimpleAuthLock.jsx](./frontend/src/components/SimpleAuthLock.jsx)):**
+  - Starts speaking onboarding prompts immediately when the registration page opens and activates synchronous mic capture (`useVoiceRecognition.js`).
+  - **Auto-Advances Between Fields:** Automatically focuses and switches voice capture from **Language → Shop/Owner Name → 10-Digit Mobile Number → UPI ID (or *"skip"*) → 4-Digit PIN** as each field is spoken, plus **`Speak PIN`** on login and voice input on Forgot PIN.
+  - **Live Recording Indicator Banner:** Pulsing red status dot, animated equalizer bars, live `MM:SS` timer, real-time transcript preview, and clear permission guidance.
 - **4 Specialized Trade Modes:** `Tailor Shop` (`tailor`), `Kirana / Grocery` (`kirana`), `Tea Stall / Food` (`tea_stall`), and `General Store` (`general`).
 - **3-Tier Resilient STT Pipeline:**
   1. **Wispr Flow API** (`platform-api.wisprflow.ai/api/v1/dash/api` + `/warmup_dash` with 16 kHz mono PCM WAV audio)
   2. **Gemini Multimodal Audio Failover** across an ordered **9-model Gemini cascade**
-  3. **Browser Web Speech API + Zero-Key Offline Rule Parser** (`_fallback_parse`), allowing full startup and core usage even when no `.env` or API keys are provided.
+  3. **Browser Web Speech API + Zero-Key Offline Rule Parser** (`_fallback_parse`), displaying clear non-blocking `"key not set"` banners in both UI and `/api/info` when `.env` / API keys are absent.
 - **13 Structured Intents & Multi-Action Parsing:** `record_sale`, `record_expense`, `tailor_order`, `tailor_recall`, `dealer_credit`, `dealer_payment`, `check_balance`, `daily_summary`, `get_advice`, `business_setup`, `navigate_page`, `undo_last`, `correct_last`, and `general_chat`.
-- **Smart Safety Rails:** Targeted slot-filling (`missing_slots`) asks for missing prices or customer names instead of guessing `₹0`, plus extreme-outlier confirmation (`needs_confirmation`) and 1-sentence voice Undo / Correct Last Amount.
-- **16 Neural Voices (`edge-tts`):** Natural spoken confirmations, morning briefings, tailor recall readouts, and translations with browser `speechSynthesis` fallback.
+- **Smart Safety Rails & Neural Voices:** Targeted slot-filling (`missing_slots`), outlier confirmation (`needs_confirmation`), 1-sentence voice Undo/Correction, and **16 Microsoft Edge Neural Voices (`edge-tts`)** with instant unauthenticated browser TTS fallback (`useTextToSpeech.js`).
 
 ### 2. 🧭 Universal Voice Navigation & Global Floating Mic
 - Speak anywhere in the app via the main Voice Chat or the persistent **floating mic button** across non-chat screens:
@@ -149,7 +152,7 @@ kanakku-ai/
 ├── docker-compose.yml              # Single-command `docker compose up` on port 8000
 ├── render.yaml                     # Render Blueprint deployment config
 ├── requirements.txt                # FastAPI, Cryptography, Edge-TTS, Psycopg, Google GenAI
-├── Kanakku_AI_Pitch_Deck.pdf       # Competition Pitch Deck (Problem, Market, Dependencies, Launch Plan)
+├── Kanakku_AI_Pitch_Deck_Latest.pdf       # Competition Pitch Deck (Problem, Market, Dependencies, Launch Plan)
 ├── backend/
 │   ├── main.py                     # FastAPI entry point, OWASP security headers, CORS, rate limiting & SPA serving
 │   ├── config.py                   # Env config, key checks, 9-model Gemini cascade & 9 supported languages
