@@ -187,7 +187,7 @@ def init_db() -> None:
                 mobile_hash TEXT UNIQUE,
                 upi_id TEXT,
                 business_type TEXT NOT NULL DEFAULT 'general',
-                primary_language TEXT NOT NULL DEFAULT 'ta',
+                primary_language TEXT NOT NULL DEFAULT 'en',
                 pin_hash TEXT NOT NULL DEFAULT '',
                 pin_salt TEXT NOT NULL DEFAULT '',
                 recovery_hash TEXT NOT NULL DEFAULT '',
@@ -207,7 +207,7 @@ def init_db() -> None:
                 mobile_number TEXT,
                 upi_id TEXT,
                 business_type TEXT NOT NULL DEFAULT 'general',
-                primary_language TEXT NOT NULL DEFAULT 'ta',
+                primary_language TEXT NOT NULL DEFAULT 'en',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """,

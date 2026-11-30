@@ -24,12 +24,12 @@ import useTextToSpeech from '../hooks/useTextToSpeech';
 import { deriveVaultKey } from '../utils/deviceVault';
 
 const LANGUAGES = [
-  { code: 'ta', label: 'தமிழ்', sub: 'Tamil', greet: 'வணக்கம்! உங்கள் கடையைப் பதிவு செய்ய பெயர் மற்றும் மொபைல் எண்ணை உள்ளிடவும்.' },
-  { code: 'hi', label: 'हिन्दी', sub: 'Hindi', greet: 'नमस्ते! अपनी दुकान का नाम और मोबाइल नंबर दर्ज करें।' },
-  { code: 'en', label: 'English', sub: 'English', greet: 'Welcome! Enter your name or shop name and mobile number.' },
-  { code: 'te', label: 'తెలుగు', sub: 'Telugu', greet: 'నమస్కారం! మీ దుకాణం పేరు మరియు మొబైల్ నంబర్ నమోదు చేయండి.' },
-  { code: 'kn', label: 'ಕನ್ನಡ', sub: 'Kannada', greet: 'ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಅಂಗಡಿ ಹೆಸರು ಮತ್ತು ಮೊബൈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.' },
-  { code: 'ml', label: 'മലയാളം', sub: 'Malayalam', greet: 'നമസ്കാരം! കടയുടെ പേരും മൊബൈൽ നമ്പറും നൽകുക.' },
+  { code: 'en', label: 'English', sub: 'English', greet: 'Welcome! Say your name or shop name now.' },
+  { code: 'ta', label: 'தமிழ்', sub: 'Tamil', greet: 'வணக்கம்! உங்கள் பெயர் அல்லது கடை பெயரை இப்போது சொல்லுங்கள்.' },
+  { code: 'hi', label: 'हिन्दी', sub: 'Hindi', greet: 'नमस्ते! अब अपना नाम या दुकान का नाम बोलें।' },
+  { code: 'te', label: 'తెలుగు', sub: 'Telugu', greet: 'నమస్కారం! ఇప్పుడు మీ పేరు లేదా దుకాణం పేరు చెప్పండి.' },
+  { code: 'kn', label: 'ಕನ್ನಡ', sub: 'Kannada', greet: 'ನಮಸ್ಕಾರ! ಈಗ ನಿಮ್ಮ ಹೆಸರು ಅಥವಾ ಅಂಗಡಿ ಹೆಸರು ಹೇಳಿ.' },
+  { code: 'ml', label: 'മലയാളം', sub: 'Malayalam', greet: 'നമസ്കാരം! ഇപ്പോൾ നിങ്ങളുടെ പേരോ കടയുടെ പേരോ പറയുക.' },
 ];
 
 const TRADES = [
@@ -74,9 +74,9 @@ export default function SimpleAuthLock({
   mode: initialMode = 'login', // 'register' | 'login'
   multiShop = false,
   storageEngine = 'sqlite',
-  language = 'ta',
+  language = 'en',
   onLanguageChange,
-  initialShopName = 'என் கடை',
+  initialShopName = 'Kanakku AI Shop',
   initialBusinessType = 'tailor',
   biometricEnabled = false,
   onSuccess,
@@ -88,10 +88,12 @@ export default function SimpleAuthLock({
   const [activeMode, setActiveMode] = useState(initialMode);
   // Step 1: Language -> Step 2: Name + Mobile + Trade -> Step 3: PIN -> Step 4: Recovery Code Card
   const [step, setStep] = useState(initialMode === 'register' ? 1 : 3);
-  const [selectedLang, setSelectedLang] = useState(language || 'ta');
+  const [selectedLang, setSelectedLang] = useState(language || 'en');
   const [businessType, setBusinessType] = useState(initialBusinessType || 'tailor');
   const [ownerName, setOwnerName] = useState('');
-  const [shopName, setShopName] = useState(initialShopName === 'கணக்கு AI கடை' ? '' : initialShopName);
+  const [shopName, setShopName] = useState(
+    initialShopName === 'கணக்கு AI கடை' || initialShopName === 'Kanakku AI Shop' ? '' : initialShopName
+  );
   const [mobileNumber, setMobileNumber] = useState(savedMeta.mobile_number || '');
   const [upiId, setUpiId] = useState('');
   const [pin, setPin] = useState('');
@@ -107,6 +109,10 @@ export default function SimpleAuthLock({
   const manualMicAttemptRef = useRef(false);
   const stepRef = useRef(step);
   const modeRef = useRef(activeMode);
+  const nameInputRef = useRef(null);
+  const mobileInputRef = useRef(null);
+  const upiInputRef = useRef(null);
+  const autoAdvanceTimerRef = useRef(null);
 
   useEffect(() => {
     stepRef.current = step;
@@ -182,7 +188,7 @@ export default function SimpleAuthLock({
   useEffect(() => {
     if (initialMode !== 'register') return;
     let cancelled = false;
-    const welcomeText = 'வணக்கம்! உங்கள் மொழியைத் தேர்வு செய்யுங்கள். Welcome, choose your language to register.';
+    const welcomeText = 'Welcome to Kanakku AI! Choose your language, or say English to begin registration.';
 
     const kickoff = () => {
       if (cancelled || modeRef.current !== 'register' || stepRef.current !== 1) return;
@@ -197,6 +203,7 @@ export default function SimpleAuthLock({
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
     };
     // Run once on initial registration mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -205,6 +212,10 @@ export default function SimpleAuthLock({
   const handleToggleMic = useCallback(
     async (target) => {
       stop(); // Stop any voice guide TTS before starting microphone
+      if (autoAdvanceTimerRef.current) {
+        clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
       setError('');
       manualMicAttemptRef.current = true;
       if (isListening && voiceTarget === target) {
@@ -224,10 +235,12 @@ export default function SimpleAuthLock({
 
   const handlePickLanguage = useCallback(
     (langObj) => {
+      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
       setSelectedLang(langObj.code);
       if (onLanguageChange) onLanguageChange(langObj.code);
       stop();
       setStep(2);
+      setTimeout(() => nameInputRef.current?.focus(), 100);
       // Speak instruction immediately in the selected language, then auto-open mic for name/shop recording!
       speak(langObj.greet, langObj.code, () => {
         if (modeRef.current === 'register' && stepRef.current === 2) {
@@ -238,28 +251,37 @@ export default function SimpleAuthLock({
     [onLanguageChange, stop, speak, startAutoMic]
   );
 
-  const handleDetailsNext = () => {
-    const cleanMobile = mobileNumber.replace(/\D/g, '');
-    if (cleanMobile.length < 10) {
-      setError(isTa ? 'சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.' : 'Please enter a valid 10-digit mobile number.');
-      return;
-    }
-    setError('');
-    if (isListening) {
-      stopListening();
-      setVoiceTarget(null);
-    }
-    setStep(3);
-    speak(
-      isTa ? 'இப்போது 4 எண் PIN அமைக்கவும். பேசியும் சொல்லலாம்.' : 'Now set a 4-digit PIN. You can tap or speak it.',
-      selectedLang,
-      () => {
-        if (modeRef.current === 'register' && stepRef.current === 3) {
-          startAutoMic('pin_entry');
-        }
+  const handleDetailsNext = useCallback(
+    (overrideMobile = null) => {
+      if (autoAdvanceTimerRef.current) {
+        clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
       }
-    );
-  };
+      const rawMob = typeof overrideMobile === 'string' ? overrideMobile : mobileNumber;
+      const cleanMobile = rawMob.replace(/\D/g, '');
+      if (cleanMobile.length < 10) {
+        setError(isTa ? 'சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.' : 'Please enter a valid 10-digit mobile number.');
+        mobileInputRef.current?.focus();
+        return;
+      }
+      setError('');
+      if (isListening) {
+        stopListening();
+        setVoiceTarget(null);
+      }
+      setStep(3);
+      speak(
+        isTa ? 'இப்போது 4 எண் PIN அமைக்கவும். பேசியும் சொல்லலாம்.' : 'Now set your 4-digit PIN. Say 4 digits or tap the keypad.',
+        selectedLang,
+        () => {
+          if (modeRef.current === 'register' && stepRef.current === 3) {
+            startAutoMic('pin_entry');
+          }
+        }
+      );
+    },
+    [mobileNumber, isTa, isListening, stopListening, speak, selectedLang, startAutoMic]
+  );
 
   const handleDigit = (d) => {
     if (pin.length >= 4 || loading) return;
@@ -339,12 +361,17 @@ export default function SimpleAuthLock({
     const clean = transcript.trim();
     if (!clean) return;
 
+    if (autoAdvanceTimerRef.current) {
+      clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+
     if (voiceTarget === 'language') {
       const lower = clean.toLowerCase();
       const langKeywords = {
+        en: ['english', 'ஆங்கிலம்', 'inglish'],
         ta: ['tamil', 'தமிழ்', 'thamizh', 'tamizh'],
         hi: ['hindi', 'हिन्दी', 'हिंदी', 'hindhi'],
-        en: ['english', 'ஆங்கிலம்', 'inglish'],
         te: ['telugu', 'తెలుగు', 'தெலுங்கு'],
         kn: ['kannada', 'ಕನ್ನಡ', 'கன்னடம்'],
         ml: ['malayalam', 'മലയാളം', 'மலையாளம்'],
@@ -366,29 +393,92 @@ export default function SimpleAuthLock({
 
     if (voiceTarget === 'name') {
       // Allow speaking both name and mobile in one sentence e.g. "Murugan Tailors 9876543210"
+      let extractedPhone = '';
       const phoneMatch = clean.match(/(\+?\d[\d\s-]{8,14}\d)/);
       if (phoneMatch) {
-        const phoneDigits = phoneMatch[1].replace(/\D/g, '').slice(0, 15);
+        extractedPhone = phoneMatch[1].replace(/\D/g, '').slice(0, 15);
         const namePart = clean.replace(phoneMatch[1], '').trim();
         if (namePart) {
           setOwnerName(namePart);
           setShopName(namePart);
         }
-        if (phoneDigits.length >= 10) setMobileNumber(phoneDigits);
+        if (extractedPhone.length >= 10) setMobileNumber(extractedPhone);
       } else {
         setOwnerName(clean);
         setShopName(clean);
       }
+
+      // Auto-advance after speech pauses cleanly -> switch to Mobile (or UPI if mobile already provided)
+      if (activeMode === 'register' && step === 2) {
+        autoAdvanceTimerRef.current = setTimeout(async () => {
+          if (modeRef.current !== 'register' || stepRef.current !== 2) return;
+          await stopListening();
+          setVoiceTarget(null);
+          if (extractedPhone.length >= 10 || mobileNumber.replace(/\D/g, '').length >= 10) {
+            upiInputRef.current?.focus();
+            speak(
+              isTa ? 'பெயர் பதிவு. இப்போது UPI ID சொல்லுங்கள், அல்லது skip சொல்லுங்கள்.' : 'Got it. Say your UPI ID, or say skip for PIN.',
+              selectedLang,
+              () => {
+                if (modeRef.current === 'register' && stepRef.current === 2) startAutoMic('upi');
+              }
+            );
+          } else {
+            mobileInputRef.current?.focus();
+            speak(
+              isTa ? 'பெயர் பதிவு. இப்போது 10 இலக்க மொபைல் எண்ணைச் சொல்லுங்கள்.' : 'Got it. Now say your 10-digit mobile number.',
+              selectedLang,
+              () => {
+                if (modeRef.current === 'register' && stepRef.current === 2) startAutoMic('mobile');
+              }
+            );
+          }
+        }, 1400);
+      }
     } else if (voiceTarget === 'mobile' || voiceTarget === 'login_mobile' || voiceTarget === 'forgot_mobile') {
       const digits = extractSpokenDigits(clean).slice(0, 15);
       if (digits) setMobileNumber(digits);
+
+      if (voiceTarget === 'mobile' && activeMode === 'register' && step === 2 && digits.length >= 10) {
+        autoAdvanceTimerRef.current = setTimeout(async () => {
+          if (modeRef.current !== 'register' || stepRef.current !== 2) return;
+          await stopListening();
+          setVoiceTarget(null);
+          upiInputRef.current?.focus();
+          speak(
+            isTa ? 'மொபைல் எண் பதிவு. இப்போது UPI ID சொல்லுங்கள், அல்லது skip சொல்லுங்கள்.' : 'Mobile saved. Say your UPI ID, or say skip for PIN.',
+            selectedLang,
+            () => {
+              if (modeRef.current === 'register' && stepRef.current === 2) startAutoMic('upi');
+            }
+          );
+        }, 750);
+      }
     } else if (voiceTarget === 'upi') {
-      const cleanUpi = clean
-        .toLowerCase()
+      const lowerUpi = clean.toLowerCase();
+      if (/^(skip|next|done|no|none|pin|வேண்டாம்|அடுத்து)$/i.test(lowerUpi)) {
+        if (activeMode === 'register' && step === 2) {
+          stopListening().then(() => {
+            setVoiceTarget(null);
+            handleDetailsNext();
+          });
+        }
+        return;
+      }
+      const cleanUpi = lowerUpi
         .replace(/\s+(at|அட்)\s+/g, '@')
         .replace(/\s+(dot|டாட்)\s+/g, '.')
         .replace(/\s+/g, '');
       setUpiId(cleanUpi);
+
+      if (activeMode === 'register' && step === 2 && cleanUpi.length >= 4) {
+        autoAdvanceTimerRef.current = setTimeout(async () => {
+          if (modeRef.current !== 'register' || stepRef.current !== 2) return;
+          await stopListening();
+          setVoiceTarget(null);
+          handleDetailsNext();
+        }, 1400);
+      }
     } else if (voiceTarget === 'forgot_code') {
       const codeDigits = extractSpokenDigits(clean).slice(0, 6);
       if (codeDigits) setRecoveryCodeInput(codeDigits);
@@ -404,7 +494,22 @@ export default function SimpleAuthLock({
         }
       }
     }
-  }, [transcript, voiceTarget, loading, stopListening, submitPin, handlePickLanguage]);
+  }, [
+    transcript,
+    voiceTarget,
+    activeMode,
+    step,
+    mobileNumber,
+    isTa,
+    selectedLang,
+    loading,
+    stopListening,
+    submitPin,
+    handlePickLanguage,
+    handleDetailsNext,
+    startAutoMic,
+    speak,
+  ]);
 
   const handleResetPin = async (e) => {
     e.preventDefault();
@@ -788,9 +893,16 @@ export default function SimpleAuthLock({
 
             <div className="space-y-2.5">
               <div className="flex items-center gap-2">
-                <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
+                <div
+                  className={`flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border rounded-xl px-3 py-2.5 transition-all ${
+                    isListening && voiceTarget === 'name'
+                      ? 'border-red-400 ring-2 ring-red-500/40'
+                      : 'border-slate-200 dark:border-white/10'
+                  }`}
+                >
                   <HiUser className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
+                    ref={nameInputRef}
                     type="text"
                     value={ownerName}
                     onChange={(e) => {
@@ -816,9 +928,16 @@ export default function SimpleAuthLock({
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
+                <div
+                  className={`flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border rounded-xl px-3 py-2.5 transition-all ${
+                    isListening && voiceTarget === 'mobile'
+                      ? 'border-red-400 ring-2 ring-red-500/40'
+                      : 'border-slate-200 dark:border-white/10'
+                  }`}
+                >
                   <HiPhone className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
+                    ref={mobileInputRef}
                     type="tel"
                     inputMode="numeric"
                     maxLength={15}
@@ -844,11 +963,16 @@ export default function SimpleAuthLock({
 
               <div className="flex items-center gap-2">
                 <input
+                  ref={upiInputRef}
                   type="text"
                   value={upiId}
                   onChange={(e) => setUpiId(e.target.value)}
-                  placeholder={isTa ? 'UPI ID (விருப்பம் — QR பணம் பெற)' : 'UPI ID (optional — for QR payments)'}
-                  className="flex-1 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400"
+                  placeholder={isTa ? 'UPI ID (விருப்பம் — skip சொல்லலாம்)' : 'UPI ID (optional — or say "skip")'}
+                  className={`flex-1 bg-slate-100 dark:bg-dark-800 border rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 transition-all ${
+                    isListening && voiceTarget === 'upi'
+                      ? 'border-red-400 ring-2 ring-red-500/40'
+                      : 'border-slate-200 dark:border-white/10'
+                  }`}
                 />
                 <button
                   type="button"

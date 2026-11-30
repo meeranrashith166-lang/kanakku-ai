@@ -82,5 +82,5 @@ BUSINESS_TYPES: dict[str, str] = {
     "general": "General Store",
 }
 
-DEFAULT_LANGUAGE: str = "ta"
+DEFAULT_LANGUAGE: str = "en"
 DEFAULT_BUSINESS_TYPE: str = "general"

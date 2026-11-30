@@ -43,7 +43,7 @@ class RegisterRequest(BaseModel):
     mobile_number: str = Field(..., min_length=10, max_length=16)
     upi_id: Optional[str] = Field(None, max_length=80)
     business_type: str = "tailor"
-    primary_language: str = "ta"
+    primary_language: str = "en"
     biometric_enabled: bool = False
 
 
@@ -80,7 +80,7 @@ def auth_status(shop_id: Optional[int] = Query(None)):
             "storage_engine": "postgresql" if db.IS_POSTGRES else "sqlite",
             "shop_name": profile.get("shop_name", "கணக்கு AI கடை"),
             "business_type": profile.get("business_type", "general"),
-            "primary_language": profile.get("primary_language", "ta"),
+            "primary_language": profile.get("primary_language", "en"),
         }
 
     if target_id and (total_shops == 1 or shop_id is not None):
@@ -96,7 +96,7 @@ def auth_status(shop_id: Optional[int] = Query(None)):
             "storage_engine": "postgresql" if db.IS_POSTGRES else "sqlite",
             "shop_name": profile.get("shop_name", "கணக்கு AI கடை") if total_shops == 1 else "Kanakku AI Shop",
             "business_type": profile.get("business_type", "general"),
-            "primary_language": profile.get("primary_language", "ta"),
+            "primary_language": profile.get("primary_language", "en"),
         }
 
     return {
@@ -109,7 +109,7 @@ def auth_status(shop_id: Optional[int] = Query(None)):
         "storage_engine": "postgresql" if db.IS_POSTGRES else "sqlite",
         "shop_name": "Kanakku AI",
         "business_type": "general",
-        "primary_language": "ta",
+        "primary_language": "en",
     }
 
 

@@ -50,9 +50,9 @@ import {
 } from './services/api';
 
 const LANGUAGES = [
+  { code: 'en', label: 'English', name: 'English' },
   { code: 'ta', label: 'தமிழ்', name: 'Tamil' },
   { code: 'hi', label: 'हिन्दी', name: 'Hindi' },
-  { code: 'en', label: 'English', name: 'English' },
   { code: 'te', label: 'తెలుగు', name: 'Telugu' },
   { code: 'kn', label: 'ಕನ್ನಡ', name: 'Kannada' },
   { code: 'ml', label: 'മലയാളം', name: 'Malayalam' },
@@ -75,7 +75,7 @@ export default function App() {
       return 'chat';
     }
   });
-  const [language, setLanguage] = useState('ta');
+  const [language, setLanguage] = useState('en');
   const [businessType, setBusinessType] = useState('tailor');
   const [shopName, setShopName] = useState('கணக்கு AI கடை');
   const [upiId, setUpiId] = useState('');
