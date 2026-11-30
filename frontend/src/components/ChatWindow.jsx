@@ -272,9 +272,9 @@ function MessageBubble({ message, onSpeak, isSpeaking, onUndo }) {
         </div>
 
         <div className={`flex items-center gap-2 mt-1 px-1 ${isUser ? 'justify-end' : 'justify-start'}`}>
-          {message.stt_source === 'wispr_flow' && (
+          {(message.stt_source === 'wispr_flow' || message.stt_source?.startsWith('gemini_audio')) && (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
-              🎙️ Wispr Flow
+              {message.stt_source === 'wispr_flow' ? '🎙️ Wispr Flow' : '🎙️ Gemini Voice'}
             </span>
           )}
           <span className="text-[10px] text-slate-400 dark:text-white/30">
@@ -425,14 +425,14 @@ export default function ChatWindow({ language, businessType, shopName, upiId, on
                 },
               ];
             }
-            if (response.stt_source === 'wispr_flow') {
+            if (response.stt_source === 'wispr_flow' || response.stt_source?.startsWith('gemini_audio')) {
               const updated = [...prev];
               const lastIdx = updated.length - 1;
               if (lastIdx >= 0 && updated[lastIdx].role === 'user') {
                 updated[lastIdx] = {
                   ...updated[lastIdx],
                   text: response.transcribed_text,
-                  stt_source: 'wispr_flow',
+                  stt_source: response.stt_source,
                 };
               }
               return updated;

@@ -109,14 +109,14 @@ export default function App() {
       getAuthStatus(savedMeta.shop_id || null)
         .then((st) => {
           const hasToken = !!getSessionToken();
-          const skipped = sessionStorage.getItem('kanakku_skip_reg') === '1';
           setBusinessType(st.business_type || 'tailor');
           setShopName(savedMeta.shop_name || st.shop_name || 'கணக்கு AI கடை');
           if (st.primary_language) setLanguage(st.primary_language);
           setAuthState({
             checked: true,
             isRegistered: !!st.is_registered,
-            isUnlocked: st.is_registered ? hasToken : skipped,
+            // Show main screen immediately on fresh unconfigured startup; lock only once a shop registers a PIN
+            isUnlocked: st.is_registered ? hasToken : true,
             biometricEnabled: !!st.biometric_enabled,
             multiShop: !!st.multi_shop,
             storageEngine: st.storage_engine || 'sqlite',

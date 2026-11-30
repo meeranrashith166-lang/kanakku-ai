@@ -499,3 +499,29 @@ async def scan_dealer_bill(image_bytes: bytes, mime_type: str, language: str = "
         ),
         "model_used": "rule_fallback",
     }
+
+
+async def transcribe_audio_with_gemini(
+    audio_bytes: bytes,
+    language: str = "ta",
+    mime_type: str = "audio/wav",
+) -> dict:
+    """Transcribe recorded shopkeeper speech via Gemini Multimodal Audio when Wispr Flow key is not set."""
+    if not is_key_configured(GEMINI_API_KEY) or not audio_bytes or len(audio_bytes) < 512:
+        return {"text": "", "source": "gemini_unconfigured"}
+
+    language_name = SUPPORTED_LANGUAGES.get(language, language)
+    prompt = (
+        f"Transcribe this spoken Indian small-business shopkeeper audio accurately in {language_name} ({language}) "
+        f"or natural Tanglish/Hinglish as spoken. Preserve numbers, currency amounts, item names, and tailor measurements cleanly.\n"
+        f"Return ONLY the exact transcribed text with no quotes or extra commentary."
+    )
+    audio_part = {"mime_type": mime_type or "audio/wav", "data": audio_bytes}
+    raw_text, model_used = _generate_with_failover(
+        prompt=[prompt, audio_part],
+        generation_config=genai.GenerationConfig(temperature=0.1),
+    )
+    cleaned = (raw_text or "").strip().strip('"').strip("'")
+    if cleaned:
+        return {"text": cleaned, "source": f"gemini_audio ({model_used})"}
+    return {"text": "", "source": "gemini_audio_empty"}

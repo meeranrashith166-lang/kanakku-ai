@@ -23,6 +23,7 @@ from backend.services.ai_engine import (
     get_business_advice,
     process_voice_input,
     scan_dealer_bill,
+    transcribe_audio_with_gemini,
     translate_text,
 )
 from backend.services.security import get_current_shop_id, require_auth, sanitize_text, validate_upload_bytes
@@ -501,6 +502,13 @@ async def process_audio(
     wispr_res = await transcribe_audio_bytes(audio_bytes, language=language, mime_type=mime)
     transcribed_text = (wispr_res.get("text") or "").strip()
     stt_source = wispr_res.get("source", "wispr_flow")
+
+    if not transcribed_text:
+        gem_res = await transcribe_audio_with_gemini(audio_bytes, language=language, mime_type=mime)
+        gem_text = (gem_res.get("text") or "").strip()
+        if gem_text:
+            transcribed_text = gem_text
+            stt_source = gem_res.get("source", "gemini_audio")
 
     if not transcribed_text and fallback_text and fallback_text.strip():
         transcribed_text = fallback_text.strip()

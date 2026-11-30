@@ -26,7 +26,7 @@ Kanakku AI is a mobile-first, voice-first progressive web app (PWA) and Capacito
 | **Frontend / Mobile** | React 18, Vite, Tailwind CSS, Recharts, `qrcode`, Capacitor Android (`com.kanakkuai.app`) |
 | **Backend** | Python FastAPI, Uvicorn |
 | **Database** | PostgreSQL (`DATABASE_URL` via `psycopg`) or local SQLite (`kanakku.db`) |
-| **Speech-to-Text** | Wispr Flow Voice Interface API (`16kHz` WAV) + Web Speech fallback |
+| **Speech-to-Text** | 3-Tier Voice Pipeline: Wispr Flow API (`16kHz` WAV) → Gemini Multimodal Audio fallback → Browser Web Speech API (zero-key ready) |
 | **Text-to-Speech** | Neural `edge-tts` MP3 synthesis + browser `speechSynthesis` fallback |
 | **AI NLU & Vision** | Google Gemini 9-model cascade (`google-generativeai`) + offline rule fallback |
 
