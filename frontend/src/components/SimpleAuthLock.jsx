@@ -39,6 +39,37 @@ const TRADES = [
   { id: 'general', emoji: '🏪', en: 'General', ta: 'பொது கடை' },
 ];
 
+const NUMBER_WORD_MAP = {
+  zero: '0', oh: '0', o: '0',
+  one: '1', two: '2', three: '3', four: '4', five: '5',
+  six: '6', seven: '7', eight: '8', nine: '9',
+  ஒன்று: '1', ஒன்னு: '1', இரண்டு: '2', ரெண்டு: '2', மூன்று: '3', மூனு: '3',
+  நான்கு: '4', நாலு: '4', ஐந்து: '5', அஞ்சு: '5', ஆறு: '6', ஏழு: '7',
+  எட்டு: '8', ஒன்பது: '9', பூஜ்ஜியம்: '0',
+  एक: '1', दो: '2', तीन: '3', चार: '4', पाँच: '5', पांच: '5',
+  छह: '6', सात: '7', आठ: '8', नौ: '9', शून्य: '0',
+};
+
+function extractSpokenDigits(text) {
+  if (!text) return '';
+  const tokens = text.toLowerCase().trim().split(/[\s,.-]+/);
+  let mapped = '';
+  for (const tok of tokens) {
+    if (NUMBER_WORD_MAP[tok] !== undefined) {
+      mapped += NUMBER_WORD_MAP[tok];
+    } else {
+      mapped += tok.replace(/\D/g, '');
+    }
+  }
+  return mapped || text.replace(/\D/g, '');
+}
+
+function formatSec(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
 export default function SimpleAuthLock({
   mode: initialMode = 'login', // 'register' | 'login'
   multiShop = false,
@@ -71,10 +102,51 @@ export default function SimpleAuthLock({
   const [showMobileOnLogin, setShowMobileOnLogin] = useState(multiShop || !!savedMeta.mobile_number);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [voiceTarget, setVoiceTarget] = useState(null);
+  const [recordSeconds, setRecordSeconds] = useState(0);
 
-  const { isListening, transcript, startListening, stopListening } = useVoiceRecognition(selectedLang);
+  const {
+    isListening,
+    transcript,
+    startListening,
+    stopListening,
+    resetTranscript,
+    error: micError,
+    isSupported: micSupported,
+  } = useVoiceRecognition(selectedLang);
   const { speak, stop } = useTextToSpeech();
   const isTa = selectedLang === 'ta';
+
+  useEffect(() => {
+    if (!isListening) {
+      setRecordSeconds(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setRecordSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isListening]);
+
+  useEffect(() => {
+    if (!micError) return;
+    if (micError === 'not-allowed') {
+      setError(
+        isTa
+          ? 'மைக் அனுமதி மறுக்கப்பட்டது. பிரவுசர் மேல் பூட்டு (🔒) ஐகானில் Microphone Allow செய்யவும்.'
+          : 'Microphone blocked. Click the lock (🔒) icon in your browser bar and allow Microphone.'
+      );
+    } else if (micError === 'mic_unsupported') {
+      setError(
+        isTa
+          ? 'இந்த பிரவுசரில் மைக் ஆதரவு இல்லை. Chrome-ல் திறக்கவும்.'
+          : 'Microphone capture is not supported in this browser. Please open in Chrome.'
+      );
+    } else {
+      setError(isTa ? `மைக் பிழை: ${micError}` : `Microphone error: ${micError}`);
+    }
+    setVoiceTarget(null);
+  }, [micError, isTa]);
 
   useEffect(() => {
     setActiveMode(initialMode);
@@ -83,12 +155,24 @@ export default function SimpleAuthLock({
     setError('');
   }, [initialMode]);
 
-  useEffect(() => {
-    if (transcript && activeMode === 'register' && step === 2) {
-      setOwnerName(transcript.trim());
-      if (!shopName) setShopName(transcript.trim());
-    }
-  }, [transcript, activeMode, step, shopName]);
+  const handleToggleMic = useCallback(
+    async (target) => {
+      stop(); // Stop any voice guide TTS before starting microphone
+      setError('');
+      if (isListening && voiceTarget === target) {
+        await stopListening();
+        setVoiceTarget(null);
+        return;
+      }
+      if (isListening) {
+        await stopListening();
+      }
+      resetTranscript();
+      setVoiceTarget(target);
+      await startListening();
+    },
+    [isListening, voiceTarget, stop, stopListening, resetTranscript, startListening]
+  );
 
   const handlePickLanguage = (langObj) => {
     setSelectedLang(langObj.code);
@@ -176,6 +260,41 @@ export default function SimpleAuthLock({
     },
     [activeMode, mobileNumber, businessType, shopName, ownerName, upiId, selectedLang, savedMeta.shop_id, onSuccess, speak, isTa]
   );
+
+  useEffect(() => {
+    if (!transcript || !voiceTarget) return;
+    const clean = transcript.trim();
+    if (!clean) return;
+
+    if (voiceTarget === 'name') {
+      setOwnerName(clean);
+      setShopName(clean);
+    } else if (voiceTarget === 'mobile' || voiceTarget === 'login_mobile' || voiceTarget === 'forgot_mobile') {
+      const digits = extractSpokenDigits(clean).slice(0, 15);
+      if (digits) setMobileNumber(digits);
+    } else if (voiceTarget === 'upi') {
+      const cleanUpi = clean
+        .toLowerCase()
+        .replace(/\s+(at|அட்)\s+/g, '@')
+        .replace(/\s+(dot|டாட்)\s+/g, '.')
+        .replace(/\s+/g, '');
+      setUpiId(cleanUpi);
+    } else if (voiceTarget === 'forgot_code') {
+      const codeDigits = extractSpokenDigits(clean).slice(0, 6);
+      if (codeDigits) setRecoveryCodeInput(codeDigits);
+    } else if (voiceTarget === 'pin_entry') {
+      const pinDigits = extractSpokenDigits(clean).slice(0, 4);
+      if (pinDigits) {
+        setPin(pinDigits);
+        if (pinDigits.length === 4 && !loading) {
+          stopListening().then(() => {
+            setVoiceTarget(null);
+            submitPin(pinDigits);
+          });
+        }
+      }
+    }
+  }, [transcript, voiceTarget, loading, stopListening, submitPin]);
 
   const handleResetPin = async (e) => {
     e.preventDefault();
@@ -295,6 +414,51 @@ export default function SimpleAuthLock({
           </div>
         )}
 
+        {/* Live Microphone Recording Indicator Banner */}
+        {isListening && (
+          <div className="rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-300 dark:border-red-500/40 px-3 py-2.5 flex items-center justify-between gap-2 animate-fade-in">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="relative flex h-3 w-3 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
+              </span>
+              <div className="flex items-end gap-0.5 h-3.5 shrink-0" aria-hidden="true">
+                <span className="w-0.5 h-2 bg-red-500 rounded-full animate-pulse" />
+                <span className="w-0.5 h-3.5 bg-red-600 rounded-full animate-pulse" />
+                <span className="w-0.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
+                <span className="w-0.5 h-3 bg-red-600 rounded-full animate-pulse" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-red-700 dark:text-red-300 flex items-center gap-1.5">
+                  <span>{isTa ? 'ஒலிப்பதிவு ஆகிறது...' : 'Recording... Speak now'}</span>
+                  <span className="font-mono text-[11px] bg-red-100 dark:bg-red-900/50 px-1.5 py-0.5 rounded">
+                    {formatSec(recordSeconds)}
+                  </span>
+                </p>
+                <p className="text-[11px] text-red-600/80 dark:text-red-200/80 truncate">
+                  {transcript
+                    ? `"${transcript}"`
+                    : voiceTarget === 'pin_entry'
+                      ? isTa
+                        ? '4 எண் PIN-ஐத் தெளிவாகச் சொல்லுங்கள்'
+                        : 'Say your 4-digit PIN clearly'
+                      : isTa
+                        ? 'தெளிவாகப் பேசுங்கள் (முடிந்ததும் நிறுத்து அழுத்தவும்)'
+                        : 'Listening via microphone... tap Stop when done'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleToggleMic(voiceTarget)}
+              className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold shrink-0 flex items-center gap-1"
+            >
+              <HiStopCircle className="w-3.5 h-3.5" />
+              {isTa ? 'நிறுத்து' : 'Stop'}
+            </button>
+          </div>
+        )}
+
         {/* STEP 4: Recovery Code Card after Register / Reset */}
         {step === 4 && issuedRecoveryCode && (
           <div className="space-y-4 text-center">
@@ -329,30 +493,58 @@ export default function SimpleAuthLock({
         {/* FORGOT PIN RECOVERY FLOW */}
         {step !== 4 && activeMode === 'forgot' && (
           <form onSubmit={handleResetPin} className="space-y-3">
-            <div className="flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
-              <HiPhone className="w-4 h-4 text-slate-400" />
-              <input
-                type="tel"
-                inputMode="numeric"
-                maxLength={15}
-                value={mobileNumber}
-                onChange={(e) => setMobileNumber(e.target.value)}
-                placeholder={isTa ? 'பதிவு செய்த மொபைல் எண் *' : 'Registered Mobile Number *'}
-                className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400"
-              />
+            <div className="flex items-center gap-2">
+              <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
+                <HiPhone className="w-4 h-4 text-slate-400 shrink-0" />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={15}
+                  value={mobileNumber}
+                  onChange={(e) => setMobileNumber(e.target.value)}
+                  placeholder={isTa ? 'பதிவு செய்த மொபைல் எண் *' : 'Registered Mobile Number *'}
+                  className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => handleToggleMic('forgot_mobile')}
+                title={isTa ? 'மொபைல் எண்ணைப் பேச' : 'Speak mobile number'}
+                className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0 transition-all ${
+                  isListening && voiceTarget === 'forgot_mobile'
+                    ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                    : 'bg-primary-600 hover:bg-primary-500'
+                }`}
+              >
+                {isListening && voiceTarget === 'forgot_mobile' ? <HiStopCircle className="w-5 h-5" /> : <HiMicrophone className="w-5 h-5" />}
+              </button>
             </div>
 
-            <div className="flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
-              <HiKey className="w-4 h-4 text-amber-500" />
-              <input
-                type="tel"
-                inputMode="numeric"
-                maxLength={6}
-                value={recoveryCodeInput}
-                onChange={(e) => setRecoveryCodeInput(e.target.value.replace(/\D/g, ''))}
-                placeholder={isTa ? '6-இலக்க மீட்பு குறியீடு *' : '6-Digit Recovery Code *'}
-                className="w-full bg-transparent text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400"
-              />
+            <div className="flex items-center gap-2">
+              <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
+                <HiKey className="w-4 h-4 text-amber-500 shrink-0" />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={recoveryCodeInput}
+                  onChange={(e) => setRecoveryCodeInput(e.target.value.replace(/\D/g, ''))}
+                  placeholder={isTa ? '6-இலக்க மீட்பு குறியீடு *' : '6-Digit Recovery Code *'}
+                  className="w-full bg-transparent text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => handleToggleMic('forgot_code')}
+                title={isTa ? 'மீட்பு குறியீட்டைப் பேச' : 'Speak 6-digit recovery code'}
+                className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0 transition-all ${
+                  isListening && voiceTarget === 'forgot_code'
+                    ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                    : 'bg-primary-600 hover:bg-primary-500'
+                }`}
+              >
+                {isListening && voiceTarget === 'forgot_code' ? <HiStopCircle className="w-5 h-5" /> : <HiMicrophone className="w-5 h-5" />}
+              </button>
             </div>
 
             <div className="flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
@@ -466,7 +658,7 @@ export default function SimpleAuthLock({
             <div className="space-y-2.5">
               <div className="flex items-center gap-2">
                 <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
-                  <HiUser className="w-4 h-4 text-slate-400" />
+                  <HiUser className="w-4 h-4 text-slate-400 shrink-0" />
                   <input
                     type="text"
                     value={ownerName}
@@ -480,34 +672,71 @@ export default function SimpleAuthLock({
                 </div>
                 <button
                   type="button"
-                  onClick={() => (isListening ? stopListening() : startListening())}
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center text-white ${isListening ? 'bg-red-500 animate-pulse' : 'bg-primary-600'
-                    }`}
+                  onClick={() => handleToggleMic('name')}
+                  title={isTa ? 'பெயரைப் பேசிப் பதிவு செய்ய' : 'Speak shop name'}
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0 transition-all ${
+                    isListening && voiceTarget === 'name'
+                      ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                      : 'bg-primary-600 hover:bg-primary-500'
+                  }`}
                 >
-                  {isListening ? <HiStopCircle className="w-5 h-5" /> : <HiMicrophone className="w-5 h-5" />}
+                  {isListening && voiceTarget === 'name' ? <HiStopCircle className="w-5 h-5" /> : <HiMicrophone className="w-5 h-5" />}
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
-                <HiPhone className="w-4 h-4 text-slate-400" />
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={15}
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                  placeholder={isTa ? 'மொபைல் எண் (10 இலக்கம்) *' : 'Mobile Number (10 digits) *'}
-                  className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400"
-                />
+              <div className="flex items-center gap-2">
+                <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5">
+                  <HiPhone className="w-4 h-4 text-slate-400 shrink-0" />
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={15}
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value)}
+                    placeholder={isTa ? 'மொபைல் எண் (10 இலக்கம்) *' : 'Mobile Number (10 digits) *'}
+                    className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleMic('mobile')}
+                  title={isTa ? 'மொபைல் எண்ணைப் பேச' : 'Speak mobile number'}
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0 transition-all ${
+                    isListening && voiceTarget === 'mobile'
+                      ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                      : 'bg-primary-600 hover:bg-primary-500'
+                  }`}
+                >
+                  {isListening && voiceTarget === 'mobile' ? <HiStopCircle className="w-5 h-5" /> : <HiMicrophone className="w-5 h-5" />}
+                </button>
               </div>
 
-              <input
-                type="text"
-                value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
-                placeholder={isTa ? 'UPI ID (விருப்பம் — QR பணம் பெற)' : 'UPI ID (optional — for QR payments)'}
-                className="w-full bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  placeholder={isTa ? 'UPI ID (விருப்பம் — QR பணம் பெற)' : 'UPI ID (optional — for QR payments)'}
+                  className="flex-1 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleToggleMic('upi')}
+                  title={isTa ? 'UPI ID-ஐப் பேச' : 'Speak UPI ID'}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 transition-all ${
+                    isListening && voiceTarget === 'upi'
+                      ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                      : 'bg-slate-600 hover:bg-slate-500'
+                  }`}
+                >
+                  {isListening && voiceTarget === 'upi' ? <HiStopCircle className="w-4 h-4" /> : <HiMicrophone className="w-4 h-4" />}
+                </button>
+              </div>
+              {!micSupported && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  {isTa ? 'மைக் பதிவு Chrome பிரவுசரில் சிறப்பாக வேலை செய்யும்.' : 'Voice recording works best in Chrome/Edge.'}
+                </p>
+              )}
             </div>
 
             {error && <p className="text-xs text-red-600 dark:text-red-400 font-medium">{error}</p>}
@@ -527,32 +756,73 @@ export default function SimpleAuthLock({
         {step !== 4 && activeMode !== 'forgot' && (activeMode === 'login' || step === 3) && (
           <div className="space-y-3.5">
             {activeMode === 'login' && (showMobileOnLogin || multiShop) && (
-              <div className="flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2">
-                <HiPhone className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={15}
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                  placeholder={isTa ? 'மொபைல் எண் (கடை அடையாளம்)' : 'Mobile number (identifies your shop)'}
-                  className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder-slate-400"
-                />
+              <div className="flex items-center gap-2">
+                <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2">
+                  <HiPhone className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={15}
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value)}
+                    placeholder={isTa ? 'மொபைல் எண் (கடை அடையாளம்)' : 'Mobile number (identifies your shop)'}
+                    className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder-slate-400"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleMic('login_mobile')}
+                  title={isTa ? 'மொபைல் எண்ணைப் பேச' : 'Speak mobile number'}
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 transition-all ${
+                    isListening && voiceTarget === 'login_mobile'
+                      ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                      : 'bg-primary-600 hover:bg-primary-500'
+                  }`}
+                >
+                  {isListening && voiceTarget === 'login_mobile' ? (
+                    <HiStopCircle className="w-4 h-4" />
+                  ) : (
+                    <HiMicrophone className="w-4 h-4" />
+                  )}
+                </button>
               </div>
             )}
 
             <div className="text-center space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-white/70">
-                <HiLockClosed className="w-4 h-4 text-primary-600 dark:text-primary-400" />
-                <span>
-                  {activeMode === 'register'
-                    ? isTa
-                      ? 'புதிய 4 எண் PIN அமைக்கவும்'
-                      : 'Choose 4-Digit PIN'
-                    : isTa
-                      ? '4 எண் PIN அழுத்தவும்'
-                      : 'Enter 4-Digit PIN'}
-                </span>
+              <div className="flex items-center justify-center gap-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-white/70">
+                  <HiLockClosed className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                  <span>
+                    {activeMode === 'register'
+                      ? isTa
+                        ? 'புதிய 4 எண் PIN அமைக்கவும்'
+                        : 'Choose 4-Digit PIN'
+                      : isTa
+                        ? '4 எண் PIN அழுத்தவும்'
+                        : 'Enter 4-Digit PIN'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleMic('pin_entry')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white transition-all ${
+                    isListening && voiceTarget === 'pin_entry'
+                      ? 'bg-red-500 ring-4 ring-red-500/30 animate-pulse'
+                      : 'bg-primary-600 hover:bg-primary-500'
+                  }`}
+                >
+                  {isListening && voiceTarget === 'pin_entry' ? (
+                    <>
+                      <HiStopCircle className="w-3.5 h-3.5" />
+                      <span>{isTa ? 'பதிவு...' : 'Stop'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <HiMicrophone className="w-3.5 h-3.5" />
+                      <span>{isTa ? 'PIN பேச' : 'Speak PIN'}</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               <div className="flex justify-center gap-4 py-1.5">

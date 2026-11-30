@@ -153,10 +153,31 @@ export default function useVoiceRecognition(language = 'ta') {
     setTranscript('');
     setAudioBlob(null);
     setError(null);
+
+    const hasSpeech = !!recognitionRef.current;
+    const hasMedia = !!navigator.mediaDevices?.getUserMedia;
+    if (!hasSpeech && !hasMedia) {
+      setError('mic_unsupported');
+      return;
+    }
+
     shouldListenRef.current = true;
     setIsListening(true);
 
-    if (navigator.mediaDevices?.getUserMedia) {
+    // Start Web Speech synchronously inside the user-click gesture before awaiting getUserMedia
+    let speechStarted = false;
+    if (hasSpeech) {
+      try {
+        recognitionRef.current.start();
+        speechStarted = true;
+      } catch (err) {
+        if (err?.name === 'InvalidStateError') {
+          speechStarted = true;
+        }
+      }
+    }
+
+    if (hasMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -165,31 +186,40 @@ export default function useVoiceRecognition(language = 'ta') {
             autoGainControl: true,
           },
         });
+        if (!shouldListenRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         streamRef.current = stream;
         pcmChunksRef.current = [];
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const source = ctx.createMediaStreamSource(stream);
-        const processor = ctx.createScriptProcessor(4096, 1, 1);
-        processor.onaudioprocess = (e) => {
-          if (shouldListenRef.current) {
-            pcmChunksRef.current.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') {
+            await ctx.resume().catch(() => {});
           }
-        };
-        source.connect(processor);
-        processor.connect(ctx.destination);
-        audioCtxRef.current = ctx;
-        processorRef.current = processor;
+          const source = ctx.createMediaStreamSource(stream);
+          const processor = ctx.createScriptProcessor(4096, 1, 1);
+          processor.onaudioprocess = (e) => {
+            if (shouldListenRef.current) {
+              pcmChunksRef.current.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+            }
+          };
+          source.connect(processor);
+          processor.connect(ctx.destination);
+          audioCtxRef.current = ctx;
+          processorRef.current = processor;
+        }
       } catch (err) {
-        console.warn('16kHz WAV capture unavailable, using Web Speech only:', err);
-      }
-    }
-
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.start();
-      } catch {
-        // ignore
+        console.warn('16kHz WAV capture unavailable:', err);
+        const denied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
+        if (denied || !speechStarted) {
+          setError(denied ? 'not-allowed' : err?.name || 'mic_error');
+          if (!speechStarted || denied) {
+            shouldListenRef.current = false;
+            setIsListening(false);
+          }
+        }
       }
     }
   }, []);
